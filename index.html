@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Call Center</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎧</text></svg>">
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f4f7fc; margin: 0; padding: 0; display: flex; }
+        .sidebar { width: 200px; min-width: 200px; background: #1e293b; color: white; height: 100vh; position: fixed; left: 0; top: 0; padding: 16px 0; display: none; flex-direction: column; z-index: 100; box-shadow: 4px 0 10px rgba(0,0,0,0.1); transition: width 0.3s, min-width 0.3s; }
+        .sidebar.visivel { display: flex; }
+        .sidebar.colapsada { width: 60px; min-width: 60px; }
+        .sidebar .logo { display: flex; align-items: center; gap: 8px; padding: 8px 16px 20px; font-size: 1.1rem; font-weight: 700; justify-content: center; }
+        .sidebar.colapsada .logo { justify-content: center; padding: 8px 0; }
+        .sidebar .logo .logo-icone { height: 30px; width: auto; }
+        .sidebar .logo .logo-texto { transition: opacity 0.2s; white-space: nowrap; }
+        .sidebar.colapsada .logo .logo-texto { display: none; }
+        .sidebar .logo .claro { color: #e60000; }
+        .sidebar .logo .brasil { color: white; }
+        .sidebar .tab-button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px; border: none; background: none; color: #94a3b8; font-size: 0.82rem; cursor: pointer; transition: all 0.2s; text-align: left; font-weight: 500; }
+        .sidebar .tab-button:hover { background: #334155; color: white; }
+        .sidebar .tab-button.active { background: #2c7da0; color: white; font-weight: 600; border-left: 4px solid #2ecc71; }
+        .sidebar .tab-icon { font-size: 1.1rem; width: auto; text-align: center; }
+        .sidebar.colapsada .tab-button { justify-content: center; padding: 12px 0; }
+        .sidebar.colapsada .tab-button .tab-texto { display: none; }
+        .sidebar .toggle-btn { position: absolute; top: 12px; right: -12px; background: #2c7da0; border: none; color: white; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; z-index: 101; box-shadow: 0 2px 6px rgba(0,0,0,0.3); transition: right 0.3s; }
+        .sidebar.colapsada .toggle-btn { right: -12px; }
+        .main-content { margin-left: 0; flex: 1; padding: 16px; min-height: 100vh; transition: margin-left 0.3s; }
+        .main-content.shifted { margin-left: 200px; }
+        .main-content.shifted-colapsada { margin-left: 60px; }
+        .container { max-width: 1600px; margin: 0 auto; }
+        .card { background: white; border-radius: 20px; padding: 16px 22px; margin-bottom: 18px; box-shadow: 0 6px 16px rgba(0,0,0,0.04); }
+        .btn { background: #2c7da0; color: white; padding: 7px 16px; border-radius: 40px; border: none; cursor: pointer; font-weight: 600; font-size: 0.78rem; }
+        .btn:hover { background: #1f5e7a; }
+        .btn-secundario { background: #e2e8f0; color: #2c3e50; }
+        .btn-limpar { background: #e2e8f0; color: #2c3e50; padding: 8px 18px; border-radius: 40px; border: none; cursor: pointer; font-weight: 600; font-size: 0.8rem; }
+        .btn-limpar:hover { background: #cbd5e1; }
+        .btn-exportar { background: #27ae60; color: white; padding: 7px 16px; border-radius: 40px; border: none; cursor: pointer; font-weight: 600; font-size: 0.78rem; }
+        .btn-exportar:hover { background: #1e8449; }
+        .btn-lote { background: #8e44ad; color: white; padding: 7px 16px; border-radius: 40px; border: none; cursor: pointer; font-weight: 600; font-size: 0.78rem; }
+        .btn-lote:hover { background: #6c3483; }
+        .btn-toggle { background: #636e72; color: white; padding: 7px 14px; border-radius: 40px; border: none; cursor: pointer; font-weight: 600; font-size: 0.78rem; margin-left: 8px; }
+        .upload-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 6px; transition: all 0.3s ease; }
+        .upload-grid.hidden { display: none; }
+        .upload-card { background: linear-gradient(135deg, #f8fafc 0%, #eef2f9 100%); border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; border: 1px solid #e2e8f0; }
+        .upload-icon { font-size: 1.8rem; min-width: 36px; text-align: center; }
+        .upload-content { flex: 1; min-width: 0; }
+        .upload-title { font-size: 0.78rem; font-weight: 700; color: #2c3e50; margin-bottom: 1px; }
+        .upload-subtitle { font-size: 0.65rem; color: #7f8c8d; margin-bottom: 4px; }
+        .upload-actions { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+        .file-input-hidden { display: none; }
+        .btn-upload { background: white; color: #2c7da0; border: 2px solid #2c7da0; padding: 4px 10px; border-radius: 25px; font-size: 0.65rem; font-weight: 600; cursor: pointer; }
+        .btn-upload.selecionado { background: #e8f4f8; border-color: #2ecc71; color: #2ecc71; }
+        .file-status { font-size: 0.65rem; color: #7f8c8d; }
+        .file-status.success { color: #2ecc71; font-weight: 600; }
+        .badge { display: inline-block; background: #e2e8f0; color: #4a627a; border-radius: 12px; padding: 2px 8px; font-size: 0.6rem; font-weight: 700; }
+        .badge.loaded { background: #2ecc71; color: white; }
+        .badge.selecionado { background: #f39c12; color: white; }
+        .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap: 14px; margin: 16px 0; }
+        .metric-card { background: #f8fafc; border-radius: 16px; padding: 12px; text-align: center; border-left: 5px solid #2c7da0; }
+        .metric-label { font-size: 0.78rem; font-weight: 600; color: #3e5a76; }
+        .metric-value { font-size: 1.5rem; font-weight: 700; color: #0f2b3d; margin: 4px 0; font-family: monospace; }
+        .meta-percentual { font-size: 0.9rem; font-weight: 500; margin-top: 2px; }
+        .meta-referencia { font-size: 0.8rem; color: #3e5a76; font-weight: 500; margin-top: 2px; }
+        .faixa-verde { background: #e0f7e8; border-left-color: #2ecc71; }
+        .faixa-amarelo { background: #fff3cd; border-left-color: #f1c40f; }
+        .faixa-vermelho { background: #ffe5e5; border-left-color: #e74c3c; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+        select { padding: 8px 14px; border-radius: 40px; border: 1px solid #cbd5e1; font-size: 0.9rem; }
+        .filtros-linha { display: flex; gap: 16px; align-items: flex-end; margin-bottom: 16px; flex-wrap: wrap; }
+        .filtro-group { display: flex; flex-direction: column; gap: 3px; }
+        .filtro-group label { font-size: 0.7rem; font-weight: 600; color: #2c3e50; }
+        .filtro-group select { padding: 7px 14px; border-radius: 40px; border: 1px solid #cbd5e1; font-size: 0.85rem; width: 170px; }
+        .tabela-d0, .tabela-hominum, .tabela-tnps, .tabela-produtividade, .tabela-qualidade-analitico { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.8rem; font-weight: 600; }
+        .tabela-d0 td, .tabela-d0 th, .tabela-hominum td, .tabela-hominum th, .tabela-tnps td, .tabela-tnps th, .tabela-produtividade td, .tabela-produtividade th, .tabela-qualidade-analitico td, .tabela-qualidade-analitico th { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: center; font-weight: 600; }
+        .tabela-d0 th, .tabela-hominum th, .tabela-tnps th, .tabela-produtividade th, .tabela-qualidade-analitico th { background: #b0c4de; font-weight: 700; font-size: 0.8rem; color: #1e293b; }
+        .tabela-d0 td, .tabela-tnps td, .tabela-produtividade td, .tabela-qualidade-analitico td { font-weight: 600; color: #000000; }
+        .linha-verde { background-color: #e0f7e8 !important; }
+        .linha-amarelo { background-color: #fff3cd !important; }
+        .linha-vermelho { background-color: #ffe5e5 !important; }
+        .cards-container { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+        .card-total { flex: 1; min-width: 180px; background: #f0f4fa; border-radius: 16px; padding: 12px; text-align: center; border-left: 5px solid #2c7da0; }
+        .graficos-evolucao { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 16px; }
+        .grafico-container { flex: 1; min-width: 260px; position: relative; }
+        canvas { max-height: 360px; width: 100%; }
+        .legenda-evolucao { margin-top: 10px; padding: 8px 14px; border-radius: 10px; font-size: 0.9rem; font-weight: 700; text-align: center; }
+        .legenda-positiva { background: #e0f7e8; color: #1e8449; }
+        .legenda-negativa { background: #ffe5e5; color: #c0392b; }
+        .legenda-neutra { background: #fff3cd; color: #b45f1b; }
+        .dias-container { display: flex; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+        .dias-nao-batidos { flex: 1; padding: 12px 18px; background: #fff5f5; border-radius: 12px; font-size: 0.85rem; font-weight: 700; color: #c0392b; border: 2px solid #e74c3c; text-align: center; }
+        .dias-batidos { flex: 1; padding: 12px 18px; background: #e0f7e8; border-radius: 12px; font-size: 0.85rem; font-weight: 700; color: #1e8449; border: 2px solid #2ecc71; text-align: center; }
+        footer { text-align: center; font-size: 0.7rem; color: #7f8c8d; margin-top: 24px; }
+        .hidden { display: none !important; }
+        .loader-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(255,255,255,0.9); z-index: 9999; display: flex; justify-content: center; align-items: center; flex-direction: column; gap: 14px; }
+        .loader-spinner { width: 45px; height: 45px; border: 5px solid #e2e8f0; border-top: 5px solid #2c7da0; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .loader-text { font-size: 0.9rem; color: #2c7da0; font-weight: 600; }
+        .progress-bar-container { width: 280px; height: 7px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+        .progress-bar { height: 100%; background: #2c7da0; width: 0%; transition: width 0.3s; }
+        .login-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); z-index: 10000; display: flex; justify-content: center; align-items: center; }
+        .login-card { background: white; border-radius: 24px; padding: 40px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 400px; width: 90%; }
+        .login-card h2 { margin: 0 0 8px 0; color: #2c3e50; }
+        .login-card p { color: #7f8c8d; font-size: 0.9rem; margin-bottom: 24px; }
+        .login-card input { width: 100%; padding: 12px 16px; border-radius: 40px; border: 2px solid #cbd5e1; font-size: 1rem; text-align: center; margin-bottom: 16px; }
+        .login-card input:focus { outline: none; border-color: #2c7da0; }
+        .login-card .btn-entrar { background: #2c7da0; color: white; padding: 12px 40px; border-radius: 40px; border: none; cursor: pointer; font-weight: 600; font-size: 1rem; }
+        .login-card .btn-entrar:hover { background: #1f5e7a; }
+        .login-erro { color: #e74c3c; font-size: 0.8rem; margin-top: 8px; display: none; }
+        .user-info { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 8px 14px; background: #e8f4f8; border-radius: 40px; font-size: 0.85rem; color: #2c7da0; font-weight: 600; flex-wrap: wrap; }
+        .user-info .btn-sair { background: #e74c3c; color: white; border: none; padding: 4px 10px; border-radius: 20px; cursor: pointer; font-size: 0.7rem; }
+        .qualidade-cards-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: stretch; }
+        .qualidade-card-item { flex: 1; min-width: 0; background: #f8fafc; border-radius: 16px; padding: 12px; text-align: center; border-left: 5px solid #2c7da0; }
+        .qualidade-card-item.faixa-verde { background: #e0f7e8 !important; border-left-color: #2ecc71 !important; }
+        .qualidade-card-item.faixa-amarelo { background: #fff3cd !important; border-left-color: #f1c40f !important; }
+        .qualidade-card-item.faixa-vermelho { background: #ffe5e5 !important; border-left-color: #e74c3c !important; }
+        .qualidade-card-item .card-label { font-size: 0.78rem; font-weight: 600; color: #3e5a76; margin-bottom: 4px; }
+        .qualidade-card-item .card-value { font-size: 1.5rem; font-weight: 700; color: #0f2b3d; font-family: monospace; }
+        .btn-topo-flutuante { position: fixed; bottom: 20px; right: 20px; background: #2c7da0; color: white; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 1.2rem; cursor: pointer; z-index: 1000; display: none; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        .btn-topo-flutuante.visivel { display: block; }
+        .insight-logados-sem-escala, .insight-ausentes { background: #fef9e6; border-radius: 20px; padding: 20px; margin-top: 20px; border-left: 5px solid #e67e22; }
+        .insight-logados-sem-escala { border-left-color: #e74c3c; }
+        .insight-logados-sem-escala h4, .insight-ausentes h4 { color: #a85a1f; font-weight: bold; font-size: 1.1rem; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; }
+        .insight-logados-sem-escala h4::before { content: "⚠️"; font-size: 1.2rem; }
+        .insight-ausentes h4::before { content: "🔍"; font-size: 1.2rem; }
+        .tabela-ausentes { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .tabela-ausentes th, .tabela-ausentes td { padding: 10px 14px; text-align: center; border: 1px solid #ffe0b5; }
+        .tabela-ausentes thead th { background-color: #f5e1c4; color: #a34e13; font-weight: 700; font-size: 0.9rem; text-transform: uppercase; }
+        .tabela-ausentes tbody td { color: #000000; font-weight: 500; background-color: #fef9e6; }
+        .insight-segmentos-wrapper { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+        .insight-segmento-card { background: #fef9e6; border-radius: 20px; padding: 20px; border-left: 5px solid #e67e22; flex: 1 1 300px; }
+        .insight-segmento-card.unicos { flex: 1 1 100%; }
+        .insight-segmento-card h4 { color: #a85a1f; font-weight: bold; font-size: 1.1rem; margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px; }
+        .segmento-total { display: flex; justify-content: space-between; align-items: center; gap: 20px; font-size: 0.9rem; font-weight: 600; margin-top: 8px; color: #a34e13; background: #f5e1c4; padding: 8px 12px; border-radius: 12px; }
+        .comentarios-wrapper { overflow-x: auto; margin-top: 8px; }
+        .tabela-comentarios { width: 100%; border-collapse: collapse; font-size: 0.75rem; font-weight: 600; }
+        .tabela-comentarios th, .tabela-comentarios td { border: 1px solid #e2e8f0; padding: 5px 6px; text-align: center; font-weight: 600; }
+        .tabela-comentarios th { background: #f1f5f9; }
+        .projecao-card { background: #e8f4f8; border-radius: 12px; padding: 12px; text-align: center; }
+        .tabela-detalhamento { width: 100%; border-collapse: collapse; font-size: 0.7rem; margin-top: 4px; background: #f9fafb; }
+        .tabela-detalhamento th, .tabela-detalhamento td { border: 1px solid #e2e8f0; padding: 3px 5px; text-align: center; font-weight: 600; }
+        .tabela-detalhamento th { background: #e2e8f0; }
+        .detalhe-linha { background: #f1f5f9; }
+        .nome-operador-clicavel { cursor: pointer; color: #2c7da0; text-decoration: underline; font-weight: 700; }
+        .nome-operador-clicavel:hover { color: #1f5e7a; }
+        .tnps-cards-container { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+        .tnps-card-item { flex: 1; min-width: 110px; background: #f8fafc; border-radius: 16px; padding: 16px 12px; text-align: center; border-left: 5px solid #2c7da0; }
+        .tnps-card-item .card-label { font-size: 0.8rem; font-weight: 600; color: #3e5a76; margin-bottom: 6px; }
+        .tnps-card-item .card-value { font-size: 1.8rem; font-weight: 700; color: #0f2b3d; font-family: monospace; }
+        .custom-legend-nps { display: flex; gap: 20px; justify-content: center; margin-top: 8px; font-size: 0.85rem; font-weight: 600; color: #2c3e50; }
+        .custom-legend-nps .legend-item { display: flex; align-items: center; gap: 6px; }
+        .custom-legend-nps .color-box { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+        .legend-dashed { display: inline-block; width: 20px; height: 2px; border-top: 2px dashed #8e44ad; margin-right: 4px; vertical-align: middle; }
+        .tnps-card-item.pintado-verde { background: #e0f7e8; border-left-color: #2ecc71; }
+        .tnps-card-item.pintado-vermelho { background: #ffe5e5; border-left-color: #e74c3c; }
+        .tnps-card-item.pintado-amarelo { background: #fff3cd; border-left-color: #f1c40f; }
+    </style>
+</head>
+<body>
+<div class="sidebar colapsada" id="sidebar">
+    <div class="logo">
+        <img src="https://empbraatsstorage.blob.core.windows.net/atslogos/3d0921a1-dc39-4d36-89ad-60d6ebfa9513_4.png" alt="AeC" class="logo-icone">
+        <span class="logo-texto"><span class="claro">Claro</span> <span class="brasil">Brasil</span></span>
+    </div>
+    <button class="toggle-btn" id="toggleSidebar">☰</button>
+    <button class="tab-button active" data-tab="tab4"><span class="tab-icon">👤</span><span class="tab-texto"> HOMINUM</span></button>
+    <button class="tab-button" data-tab="tab1"><span class="tab-icon">⏱️</span><span class="tab-texto"> Produtividade</span></button>
+    <button class="tab-button" data-tab="tab2"><span class="tab-icon">📞</span><span class="tab-texto"> Qualidade</span></button>
+    <button class="tab-button" data-tab="tab3"><span class="tab-icon">📅</span><span class="tab-texto"> Capacity D0</span></button>
+    <button class="tab-button" data-tab="tab5"><span class="tab-icon">⭐</span><span class="tab-texto"> TNPS</span></button>
+</div>
+<div class="main-content" id="mainContent">
+    <div class="container" id="appContainer" style="display:none;">
+        <div class="user-info"><span>👤 <span id="nomeSupervisor"></span></span><span style="font-size:0.7rem;color:#7f8c8d;">(<span id="tipoAcesso"></span>)</span><button class="btn-sair" id="btnSair">Sair</button><button class="btn-toggle" id="btnToggleUploads" style="margin-left:auto;">📂 Ocultar Uploads</button></div>
+        <div class="card" id="cardUploads"><div id="cardCarregarTodos" style="display:none; margin-bottom:12px; text-align:center;"><button class="btn-lote" id="btnCarregarTodos" style="font-size:0.9rem; padding:10px 30px;">⚡ Carregar Todos os Arquivos</button><span class="file-status" id="infoLote" style="margin-left:10px;">Selecione os arquivos nos cards abaixo</span></div><div class="upload-grid" id="uploadGrid"></div></div>
+        <div id="dashboardContent" style="display:none;">
+            <div id="filtrosContainer" class="card hidden"><div class="filtros-linha"><div class="filtro-group"><label>👤 Coordenador</label><select id="filtroCoordenadorProdQual"><option value="">Todos</option></select></div><div class="filtro-group"><label>👤 Supervisor</label><select id="filtroSupervisorProdQual"><option value="">Todos</option></select></div><div class="filtro-group"><label>👥 Operador</label><select id="selecionarOperadorPrincipal"><option value="TODOS">Todos os operadores</option></select></div><div class="filtro-group"><label>📆 Semana</label><select id="filtroSemana"><option value="">Todas</option></select></div><div class="filtro-group" id="dataFilterGroup"><label>📅 Data específica</label><div style="display:flex;gap:8px;"><select id="filtroDataSelect" style="width:170px;"><option value="">Todas as datas</option></select><button id="btnLimparData" class="btn btn-secundario">Limpar</button></div></div></div></div>
+            <div id="tab4" class="tab-pane active"><div class="card"><h3>👤 Dados HOMINUM</h3><div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;align-items:flex-end;"><div class="filtro-group"><label>Gerente</label><select id="filtroGerenteHominum"><option value="">Todos</option></select></div><div class="filtro-group"><label>Coordenador</label><select id="filtroCoordenadorHominum"><option value="">Todos</option></select></div><div class="filtro-group"><label>Segmento</label><select id="filtroSegmentoHominum"><option value="">Todos</option></select></div><div class="filtro-group"><label>Supervisor</label><select id="filtroSupervisorHominum"><option value="">Todos</option></select></div><button class="btn-limpar" id="btnLimparHominum">Limpar</button></div><div style="overflow-x:auto;"><table class="tabela-hominum" id="tabelaHominum"><thead><tr><th>Matrícula</th><th>Operador</th><th>Escala</th><th>Pin</th><th>Login</th><th>Login Rede</th><th>Segmento</th><th>Local</th><th>Supervisor</th></tr></thead><tbody></tbody></table></div></div></div>
+            <div id="tab1" class="tab-pane"><div class="card"><div id="metricasProdutividade" class="metric-grid">Carregue os dados mensais para ver as métricas.</div></div><div class="dias-container"><div id="diasNaoBatidosProd" class="dias-nao-batidos" style="display:none;"></div><div id="diasBatidosProd" class="dias-batidos" style="display:none;"></div></div><div class="card"><h3>📅 Evolução - Produtividade</h3><div class="graficos-evolucao"><div class="grafico-container"><h4>Tempo Logado</h4><canvas id="graficoLogado"></canvas><div id="legendaLogado" style="display:none;"></div></div><div class="grafico-container"><h4>Pausa NR17</h4><canvas id="graficoNR17"></canvas><div id="legendaNR17" style="display:none;"></div></div></div></div><div class="card" id="tabelaProdutividadeCard" style="display:none;"><h3>📋 Analítico - Produtividade</h3><div style="overflow-x:auto;"><table class="tabela-produtividade" id="tabelaProdutividade"><thead><tr><th>Nome</th><th>Matrícula</th><th>Tempo Logado</th><th>Tempo Produtivo</th><th>Pausa Descanso</th><th>Pausa Lanche</th><th>Pausa Particular</th><th>Pausa NR17</th></tr></thead><tbody></tbody></table></div></div></div>
+            <div id="tab2" class="tab-pane"><div class="card"><div class="qualidade-cards-row" id="qualidadeCardsContainer"></div></div><div class="dias-container"><div id="diasNaoBatidosQual" class="dias-nao-batidos" style="display:none;"></div><div id="diasBatidosQual" class="dias-batidos" style="display:none;"></div></div><div class="card"><h3>📅 Evolução - Qualidade</h3><div class="graficos-evolucao"><div class="grafico-container"><h4>Rech 60, Rech 72h e Transferência %</h4><canvas id="graficoQualidadePercent"></canvas><div id="legendaQualPercent" style="display:none;"></div></div><div class="grafico-container"><h4>TMO (segundos)</h4><canvas id="graficoQualidadeTMO"></canvas><div id="legendaQualTMO" style="display:none;"></div></div></div></div><div class="card" id="tabelaQualidadeCard" style="display:none;"><h3>📋 Analítico Qualidade</h3><div style="overflow-x:auto;"><table class="tabela-qualidade-analitico" id="tabelaQualidade"><thead><tr><th>Nome</th><th>Matrícula</th><th>Total Atendidas</th><th>Rech 60</th><th>Rech 72h</th><th>Rech 60%</th><th>Rech 72h%</th><th>TMO (s)</th><th>Transferências %</th></tr></thead><tbody></tbody></table></div></div></div>
+            <div id="tab3" class="tab-pane"><div class="card"><h3>📊 Dados do Dia Atual (Capacity D0)</h3><div class="cards-container"><div id="totalHENecessariaCard" class="card-total" style="display:none;"><div class="metric-label">⏱️ Total HE Necessária</div><div class="metric-value" id="totalHENecessariaValor">00:00:00</div></div><div id="totalHECadastradaCard" class="card-total" style="display:none;"><div class="metric-label">📊 Total HE Cadastrada</div><div class="metric-value" id="totalHECadastradaValor">00:00:00</div></div><div id="saldoHECard" class="card-total" style="display:none;"><div class="metric-label">💰 Saldo HE</div><div class="metric-value" id="saldoHEValor">00:00:00</div></div></div><div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;align-items:flex-end;"><div class="filtro-group"><label>Gerente (D0)</label><select id="filtroGerenteD0"><option value="">Todos</option></select></div><div class="filtro-group"><label>Coordenador (D0)</label><select id="filtroCoordenadorD0"><option value="">Todos</option></select></div><div class="filtro-group"><label>Segmento (D0)</label><select id="filtroSegmentoD0"><option value="">Todos</option></select></div><div class="filtro-group"><label>Supervisor (D0)</label><select id="filtroSupervisorD0"><option value="">Todos</option></select></div></div><div id="insightLogadosSemEscala" class="insight-logados-sem-escala" style="display:none;"><h4>Operadores Logados sem Escala</h4><table class="tabela-ausentes"><thead><tr><th>Operador</th><th>Matrícula</th><th>Supervisor</th><th>Login Real</th><th>Horário Escala</th></tr></thead><tbody></tbody></table></div><div id="insightAusentes" class="insight-ausentes" style="display:none;"><h4>Operadores Ausentes</h4><table class="tabela-ausentes"><thead><tr><th>Operador</th><th>Matrícula</th><th>Supervisor</th><th>Justificativa</th></tr></thead><tbody></tbody></table></div><div style="overflow-x:auto;"><table class="tabela-d0" id="tabelaD0"><thead><tr><th>Operador</th><th>Matrícula</th><th>Horário Escala</th><th>Login Real</th><th>TL Planejado</th><th>TL Real</th><th>Pausa %</th>
+<th>Tempo de Atraso</th><th>Tempo Perdido</th><th>HE Necessária</th><th>HE Realizada</th><th>HE Cadastrada</th></tr></thead><tbody></tbody></table></div></div></div>
+            <div id="tab5" class="tab-pane"><div class="card"><h3>⭐ Pesquisa de Satisfação (TNPS) - Maio/2026</h3><div class="filtros-linha" style="margin-bottom:14px;"><div class="filtro-group"><label>👤 Gerente</label><select id="filtroGerenteTNPS"><option value="">Todos</option></select></div><div class="filtro-group"><label>👤 Coordenador</label><select id="filtroCoordenadorTNPS"><option value="">Todos</option></select></div><div class="filtro-group"><label>👤 Supervisor</label><select id="filtroSupervisorTNPS"><option value="">Todos</option></select></div><div class="filtro-group"><label>👥 Operador</label><select id="filtroOperadorTNPS"><option value="">Todos</option></select></div><div class="filtro-group"><label>📆 Semana</label><select id="filtroSemanaTNPS"><option value="">Todas</option></select></div><div class="filtro-group"><label>📅 Data</label><select id="filtroDataTNPS"><option value="">Todas</option></select></div><button id="btnLimparFiltrosTNPS" class="btn-limpar">Limpar</button></div><div class="tnps-cards-container" id="totaisTnpsContainer"><div class="tnps-card-item" id="cardDetratores"><div class="card-label">🔴 Detratores</div><div class="card-value" id="totalDetratores">0</div></div><div class="tnps-card-item" id="cardNeutros"><div class="card-label">🟡 Neutros</div><div class="card-value" id="totalNeutros">0</div></div><div class="tnps-card-item" id="cardPromotores"><div class="card-label">🟢 Promotores</div><div class="card-value" id="totalPromotores">0</div></div><div class="tnps-card-item" id="cardTotalNotas"><div class="card-label">📋 Total Notas</div><div class="card-value" id="totalNotas">0</div></div><div class="tnps-card-item" id="cardNPS"><div class="card-label">📊 NPS</div><div class="card-value" id="totalNPS">0</div></div><div class="tnps-card-item" id="cardPostura"><div class="card-label">⭐ Nota Postura</div><div class="card-value" id="totalPostura">-</div></div><div class="tnps-card-item" id="cardOferta"><div class="card-label">📈 Tx. Oferta</div><div class="card-value" id="totalOferta">-</div></div></div><div class="card" style="margin-top:12px;"><h4>📅 Evolução</h4><div class="graficos-evolucao"><div class="grafico-container"><h4>NPS</h4><canvas id="graficoTNPS"></canvas><div id="legendaTNPS" class="legenda-evolucao" style="display:none;"></div><div class="custom-legend-nps"><span class="legend-item"><span class="color-box" style="background:#2ecc71;"></span> NPS Positivo</span><span class="legend-item"><span class="color-box" style="background:#e74c3c;"></span> NPS Negativo</span><span class="legend-item"><span class="legend-dashed"></span> Tx. Oferta</span></div></div><div class="grafico-container"><h4>Nota de Postura</h4><canvas id="graficoPosturaTNPS"></canvas><div id="legendaPosturaTNPS" class="legenda-evolucao" style="display:none;"></div></div></div></div><div id="insightSegmentosTNPSContainer" style="display:none; margin-bottom:16px;"><div class="insight-segmentos-wrapper" id="insightsSegmentosTNPS"></div></div><div style="overflow-x:auto;"><table class="tabela-tnps" id="tabelaTNPS"><thead><tr><th>Operador</th><th>Login</th><th>Qtd.Notas</th><th>Nota Postura</th><th>Nota TNPS</th><th>Taxa Oferta</th><th>%Outage</th><th>%VTA+Reset</th></tr></thead><tbody></tbody></table></div><div id="comentariosContainer" style="display:none;"><h4 style="margin-top:16px;">💬 Comentários do Cliente</h4><div class="comentarios-wrapper"><table class="tabela-comentarios" id="tabelaComentarios"><thead><tr><th>Semana</th><th>Data</th><th>Hora Contato</th><th>Contrato</th><th>Nota Postura</th><th>Comentário</th><th>Nota</th><th>Grupo</th></tr></thead><tbody></tbody></table></div></div><div id="projecaoTNPSContainer" style="display:none; margin-top:16px;"><div class="projecao-card"><h3>📈 Projeção para NPS Positivo</h3><div id="projecaoTNPSConteudo"></div></div></div></div></div>
+        </div>
+        <footer>Dashboard Call Center • v36.5 | © Ailson Rocha 2026</footer>
+    </div>
+</div>
+<button class="btn-topo-flutuante" id="btnTopoFlutuante" title="Voltar ao topo">⬆</button>
+<div class="login-overlay" id="loginOverlay"><div class="login-card"><h2>🔐 Acesso ao Dashboard</h2><p>Digite sua matrícula para continuar</p><input type="text" id="inputMatricula" placeholder="Digite sua matrícula" maxlength="6"><button class="btn-entrar" id="btnEntrar">Entrar</button><div class="login-erro" id="loginErro">Matrícula não encontrada!</div></div></div>
+
+<script>
+// ==================== DADOS INICIAIS ====================
+const SUPERVISORES = {"109048":"KELLYANE PRISCILLA CRUZ DA COSTA","194264":"GEAZI DA SILVA SOUSA","196510":"JOSE RYAN DA SILVA SOUZA","221798":"JOSE DANIEL BORGES FERNANDES SILVA","223738":"AILSON FERREIRA DA ROCHA","267745":"ALANNY VALERY ALVES XAVIER","286349":"RAYANE EDUARDA GALDINO DA SILVA","286375":"MATEUS AQUINO ALMEIDA","338457":"INGRID LOUISE DOS SANTOS FRAZAO","361776":"DAVID JORDAN GOMES DE MOURA","369764":"HELOIZA HELENA GALVAO DE LIMA","372513":"MIKEIAS DANIEL SANTIAGO XAVIER","375555":"ANDRE LUIZ DE ALMEIDA SILVA CRUZ","376663":"JONATAS MAIA RIBEIRO REBOUCAS","216612":"CERGINALDO SOUZA FILHO","317274":"RAFAEL PEREIRA ROCHA"};
+const MATRICULAS_ADM = ["223738","286375"];
+let supervisorLogado=null, isAdm=false;
+let dadosOferta = [];
+let dadosOfertaExport = [];   // cópia estável para exportação
+let uploadsVisiveis=true;
+let ordenacaoProdColuna=null, ordenacaoProdAsc=true;
+let ordenacaoQualColuna=null, ordenacaoQualAsc=true;
+let ordenacaoTNPSColuna=null, ordenacaoTNPSAsc=true;
+let chartTNPS=null, chartPosturaTNPS=null;
+const META_RECH60_VERDE = 7.12, META_RECH60_AMARELO = 8.19;
+const META_RECH72_VERDE = 25.88, META_RECH72_AMARELO = 29.76;
+const META_TMO_VERDE = 876, META_TMO_AMARELO = 1007;
+const META_TRANSF_VERDE = 4.17, META_TRANSF_AMARELO = 5.0;
+let dadosOperadoresMedia=[], dadosQualidadeGlobal=[], dadosQualidadeTotais=[], dadosD0=[], dadosD0Filtrados=[], dadosHominum=[], dadosHominumFiltrados=[], dadosTNPS=[], dadosTNPSFiltrados=[];
+let dadosEvolucaoProd=new Map(), dadosEvolucaoQual=new Map();
+let chartLogado=null, chartNR17=null, chartQualPercent=null, chartQualTMO=null;
+let totalHENecessariaMin=0, totalHECadastradaMin=0, mapaHECadastrada=new Map(), planejadoPorOperador=new Map(), listaDatas=[], listaSemanas=[], dataFiltroSelecionada=null, semanaFiltroSelecionada=null;
+let mapaHierarquia=new Map();
+// Caches para acelerar filtros (preenchidos ao carregar HOMINUM)
+let cacheGerenteOps = new Map();    // chave: gerente normalizado -> array de operadores normalizados
+let cacheCoordOps = new Map();      // chave: coordenador normalizado -> array de operadores normalizados
+let cacheSupOps = new Map();        // chave: supervisor normalizado -> array de operadores normalizados
+let cacheOfertaAgregada = new Map(); // chave: "operador|data|semana" -> {chamadas, scriptTnps, outage, vtaReset}
+let cacheOfertaPorData = new Map();  // chave: data -> Map<operador, {chamadas, scriptTnps, outage, vtaReset}>
+let cacheOfertaPorSemana = new Map(); // chave: semana -> Map<operador, {chamadas, scriptTnps, outage, vtaReset}>
+let aplicarFiltrosTNPSDebounced;
+const META_PRODUTIVO_SEG=5*3600+40*60, PERC_LOG_VERDE=98.13, PERC_LOG_AMARELO=97.64, PERC_PROD_VERDE=94, PERC_PROD_AMARELO=84.60;
+const LIM_NR17_VERDE=41*60+12, LIM_NR17_VERM=44*60, META_DESCANSO=1200, META_LANCHE=1200, META_NR17=2400;
+
+// ==================== PLUGIN DE RÓTULOS ====================
+Chart.register({id:'dataLabels',afterDatasetsDraw(chart){const ctx=chart.ctx; ctx.save(); ctx.font='bold 10px system-ui'; ctx.textAlign='center'; chart.data.datasets.forEach((dataset,i)=>{const meta=chart.getDatasetMeta(i); if(!meta||!meta.visible)return; const isLine=dataset.type==='line'||(meta.type&&meta.type==='line'); meta.data.forEach((bar,index)=>{if(bar.hidden)return; let value=dataset.data[index]; if(value==null||value===undefined)return; let label; const lbl=dataset.label||''; if(lbl.includes('Tempo')||lbl.includes('Logado')||lbl.includes('NR17')||lbl.includes('Produt')){const totalSec=Math.round(value); const h=Math.floor(totalSec/3600); const m=Math.floor((totalSec%3600)/60); const s=Math.floor(totalSec%60); label=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;} else if(lbl.includes('NPS')||lbl.includes('Rech')||lbl.includes('Transfer')||lbl.includes('Tx. Oferta')||lbl.includes('Postura')){label=value.toFixed(1)+'%';} else if(lbl.includes('TMO')){label=Math.round(value)+'s';} else{label=Math.round(value);} ctx.fillStyle=isLine?'#8e44ad':'#1e293b'; const x=bar.x; let y=bar.y-4; if(isLine)y=bar.y-12; if(y<15){y=bar.y+(isLine?16:20);ctx.textBaseline='top';}else{ctx.textBaseline='bottom';} if (isLine) {
+    const metrics = ctx.measureText(label);
+    const padding = 3;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(x - metrics.width/2 - padding, y - 12 - padding, metrics.width + padding*2, 12 + padding*2);
+    ctx.fillStyle = '#8e44ad';
+}
+ctx.fillText(label, x, y);;});}); ctx.restore();}});
+
+// ==================== FUNÇÕES AUXILIARES ====================
+function normalizarNome(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9\s]/g,"").replace(/\s+/g,' ').trim().toUpperCase();}
+function compararNomesProgressiva(nomeBusca, nomeBase) {
+    const a = normalizarNome(nomeBusca);
+    const b = normalizarNome(nomeBase);
+    if (a === b) return 1.0;
+    if (a.includes(b) || b.includes(a)) {
+        const menor = Math.min(a.length, b.length);
+        const maior = Math.max(a.length, b.length);
+        if (menor / maior >= 0.75) return 0.95;
+    }
+    const tokensA = a.split(' ').filter(p => p.length > 1);
+    const tokensB = b.split(' ').filter(p => p.length > 1);
+    if (tokensA.length === 0 || tokensB.length === 0) return 0;
+    let matches = 0;
+    const usadosB = new Set();
+    for (let tokA of tokensA) {
+        let encontrado = false;
+        for (let i = 0; i < tokensB.length; i++) {
+            if (!usadosB.has(i) && tokensB[i] === tokA) {
+                usadosB.add(i);
+                matches++;
+                encontrado = true;
+                break;
+            }
+        }
+        if (!encontrado) {
+            for (let i = 0; i < tokensB.length; i++) {
+                if (!usadosB.has(i)) {
+                    const tokB = tokensB[i];
+                    if (tokA.includes(tokB) || tokB.includes(tokA)) {
+                        const menor = Math.min(tokA.length, tokB.length);
+                        const maior = Math.max(tokA.length, tokB.length);
+                        if (menor / maior >= 0.7) {
+                            usadosB.add(i);
+                            matches += 0.85;
+                            encontrado = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    const maxTokens = Math.max(tokensA.length, tokensB.length);
+    let score = matches / maxTokens;
+    if (tokensA.length >= tokensB.length && usadosB.size === tokensB.length) score = Math.max(score, 0.92);
+    if (tokensB.length >= tokensA.length && matches >= tokensA.length * 0.9) score = Math.max(score, 0.92);
+    if (tokensA.length > 0 && tokensB.length > 0 && tokensA[0] === tokensB[0]) score = Math.max(score, 0.85);
+    return score;
+}
+function buscarNaHierarquia(nome) {
+    const nomeNorm = normalizarNome(nome);
+    if (mapaHierarquia.has(nomeNorm)) return mapaHierarquia.get(nomeNorm);
+    let melhorScore = 0, melhorChave = null;
+    for (let [key, value] of mapaHierarquia.entries()) {
+        const score = compararNomesProgressiva(nomeNorm, key);
+        if (score > melhorScore) {
+            melhorScore = score;
+            melhorChave = key;
+        }
+    }
+    if (melhorScore >= 0.8 && melhorChave) return mapaHierarquia.get(melhorChave);
+    return null;
+}
+function obterNomeCanonico(nomeOperador) {
+    const nomeNorm = normalizarNome(nomeOperador);
+    // Tenta achar no mapaHierarquia diretamente
+    if (mapaHierarquia.has(nomeNorm)) {
+        return nomeNorm; // já normalizado e presente
+    }
+    // Busca por similaridade
+    let melhorScore = 0;
+    let melhorChave = null;
+    for (let [key] of mapaHierarquia.entries()) {
+        const score = compararNomesProgressiva(nomeNorm, key);
+        if (score > melhorScore) {
+            melhorScore = score;
+            melhorChave = key;
+        }
+    }
+    if (melhorScore >= 0.8 && melhorChave) {
+        return melhorChave;
+    }
+    return nomeNorm; // retorna o próprio nome normalizado se não encontrado
+}
+function obterOperadoresPorGerente(gerente) {
+    const chave = normalizarNome(gerente);
+    return cacheGerenteOps.get(chave) || [];
+}
+function obterOperadoresPorCoordenador(coord) {
+    const chave = normalizarNome(coord);
+    return cacheCoordOps.get(chave) || [];
+}
+function obterOperadoresPorSupervisor(sup) {
+    const chave = normalizarNome(sup);
+    return cacheSupOps.get(chave) || [];
+}
+function normalizarSemana(semana){
+    if(!semana) return "";
+    let s = semana.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/\s+/g,' ').trim();
+    let match = s.match(/\d+/);
+    if(match){
+        let num = parseInt(match[0]);
+        return `Semana ${num}`;
+    }
+    return semana.trim();
+}
+
+function obterTaxaOfertaPeriodo(filtroGerente, filtroCoordenador, filtroSupervisor, filtroOperador, filtroSemana, filtroData) {
+    let operadoresFiltrados = null;
+    if (filtroGerente) operadoresFiltrados = obterOperadoresPorGerente(filtroGerente);
+    if (filtroCoordenador) {
+        const opsC = obterOperadoresPorCoordenador(filtroCoordenador);
+        operadoresFiltrados = operadoresFiltrados ? operadoresFiltrados.filter(op => opsC.includes(op)) : opsC;
+    }
+    if (filtroSupervisor) {
+        const opsS = obterOperadoresPorSupervisor(filtroSupervisor);
+        operadoresFiltrados = operadoresFiltrados ? operadoresFiltrados.filter(op => opsS.includes(op)) : opsS;
+    }
+    if (filtroOperador && filtroOperador !== "Todos") {
+        const opNorm = normalizarNome(filtroOperador);
+        operadoresFiltrados = operadoresFiltrados ? operadoresFiltrados.filter(op => op === opNorm) : [opNorm];
+    }
+
+    let totalChamadas = 0, totalScript = 0, totalOutage = 0, totalVTA = 0;
+
+    // Usa caches para acelerar
+    if (filtroData) {
+        const dataMap = cacheOfertaPorData.get(filtroData);
+        if (dataMap) {
+            for (let [opNome, val] of dataMap.entries()) {
+                if (operadoresFiltrados && !operadoresFiltrados.includes(normalizarNome(opNome))) continue;
+                totalChamadas += val.chamadas;
+                totalScript += val.scriptTnps;
+                totalOutage += val.outage;
+                totalVTA += val.vtaReset;
+            }
+        }
+    } else if (filtroSemana) {
+        const semanaNorm = normalizarSemana(filtroSemana);
+        const semMap = cacheOfertaPorSemana.get(semanaNorm);
+        if (semMap) {
+            for (let [opNome, val] of semMap.entries()) {
+                if (operadoresFiltrados && !operadoresFiltrados.includes(normalizarNome(opNome))) continue;
+                totalChamadas += val.chamadas;
+                totalScript += val.scriptTnps;
+                totalOutage += val.outage;
+                totalVTA += val.vtaReset;
+            }
+        }
+    } else {
+        // Total geral – percorre cacheOfertaAgregada filtrado
+        for (let [chave, val] of cacheOfertaAgregada.entries()) {
+            const opNome = chave.split('|')[0];
+            if (operadoresFiltrados && !operadoresFiltrados.includes(normalizarNome(opNome))) continue;
+            totalChamadas += val.chamadas;
+            totalScript += val.scriptTnps;
+            totalOutage += val.outage;
+            totalVTA += val.vtaReset;
+        }
+    }
+
+    const taxaOferta = totalChamadas > 0 ? (totalScript / totalChamadas) * 100 : null;
+    const taxaOutage = totalChamadas > 0 ? (totalOutage / totalChamadas) * 100 : null;
+    const taxaVTA = totalChamadas > 0 ? (totalVTA / totalChamadas) * 100 : null;
+    return { taxaOferta, taxaOutage, taxaVTA };
+}
+
+function obterTaxaOfertaOperador(nomeOperador, filtroSemana, filtroData) {
+    const nomeCanonico = obterNomeCanonico(nomeOperador);
+    // Reutiliza a função auxiliar buscarValorOperador com o nome canônico
+    const buscarValorOperador = (mapa) => {
+        if (mapa.has(nomeCanonico)) return mapa.get(nomeCanonico);
+        for (let [key, val] of mapa.entries()) {
+            if (normalizarNome(key) === nomeCanonico || compararNomesProgressiva(nomeCanonico, key) >= 0.8) {
+                return val;
+            }
+        }
+        return null;
+    };
+
+    let totalChamadas = 0, totalScript = 0, totalOutage = 0, totalVTA = 0;
+
+    if (filtroData) {
+        const dataMap = cacheOfertaPorData.get(filtroData);
+        if (dataMap) {
+            const val = buscarValorOperador(dataMap);
+            if (val) {
+                totalChamadas = val.chamadas;
+                totalScript = val.scriptTnps;
+                totalOutage = val.outage;
+                totalVTA = val.vtaReset;
+            }
+        }
+    } else if (filtroSemana) {
+        const semanaNorm = normalizarSemana(filtroSemana);
+        const semMap = cacheOfertaPorSemana.get(semanaNorm);
+        if (semMap) {
+            const val = buscarValorOperador(semMap);
+            if (val) {
+                totalChamadas = val.chamadas;
+                totalScript = val.scriptTnps;
+                totalOutage = val.outage;
+                totalVTA = val.vtaReset;
+            }
+        }
+    } else {
+        // Agregado geral: percorre cacheOfertaAgregada (chave "operador|data|semana")
+        for (let [chave, val] of cacheOfertaAgregada.entries()) {
+            const opChave = chave.split('|')[0];
+            if (normalizarNome(opChave) === nomeCanonico || compararNomesProgressiva(nomeCanonico, opChave) >= 0.8) {
+                totalChamadas += val.chamadas;
+                totalScript += val.scriptTnps;
+                totalOutage += val.outage;
+                totalVTA += val.vtaReset;
+            }
+        }
+    }
+
+    return {
+        taxaOferta: totalChamadas > 0 ? (totalScript / totalChamadas) * 100 : null,
+        taxaOutage: totalChamadas > 0 ? (totalOutage / totalChamadas) * 100 : null,
+        taxaVTA: totalChamadas > 0 ? (totalVTA / totalChamadas) * 100 : null
+    };
+}
+
+function converterSegundos(v){if(v==null||v=="")return 0; if(typeof v==='number')return Math.abs(v)<10000?Math.round(v*86400):Math.round(v); let s=String(v).trim(); if(s.includes(":")){let p=s.split(":"); if(p.length===3)return(parseInt(p[0])||0)*3600+(parseInt(p[1])||0)*60+(parseInt(p[2])||0); if(p.length===2)return(parseInt(p[0])||0)*3600+(parseInt(p[1])||0)*60;} let n=parseFloat(s.replace(',','.')); return isNaN(n)?0:(Math.abs(n)<10000?Math.round(n*86400):Math.round(n));}
+function converterMinutos(v){if(v==null||v=="")return 0; if(typeof v==='number')return v*1440; let s=String(v).trim(); if(s.includes(":")){let p=s.split(":"); let h=parseInt(p[0])||0,m=parseInt(p[1])||0,seg=(p.length===3)?parseInt(p[2])||0:0; return h*60+m+seg/60;} let n=parseFloat(s.replace(',','.')); return isNaN(n)?0:n*1440;}
+function formatarHorasMinutosSegundos(m){if(m===0||isNaN(m))return"-"; let ts=Math.round(m*60); let h=Math.floor(ts/3600),min=Math.floor((ts%3600)/60),s=ts%60; return `${String(h).padStart(2,'0')}:${String(min).padStart(2,'0')}:${String(s).padStart(2,'0')}`;}
+function fmtSeg(s){let sec=Math.max(0,Math.floor(s)); return `${String(Math.floor(sec/3600)).padStart(2,'0')}:${String(Math.floor((sec%3600)/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;}
+function fmtDec(n,c=2){return n.toFixed(c).replace('.',',');}
+function obterClasseRech60(valor){if(valor<=META_RECH60_VERDE)return'linha-verde'; if(valor<=META_RECH60_AMARELO)return'linha-amarelo'; return'linha-vermelho';}
+function obterClasseRech72(valor){if(valor<=META_RECH72_VERDE)return'linha-verde'; if(valor<=META_RECH72_AMARELO)return'linha-amarelo'; return'linha-vermelho';}
+function obterClasseTMO(valor){if(valor<=META_TMO_VERDE)return'linha-verde'; if(valor<=META_TMO_AMARELO)return'linha-amarelo'; return'linha-vermelho';}
+function obterClasseTransfer(valor){if(valor<=META_TRANSF_VERDE)return'linha-verde'; if(valor<=META_TRANSF_AMARELO)return'linha-amarelo'; return'linha-vermelho';}
+function normalizarData(v){if(!v)return null; if(typeof v==='number'){let d=new Date((v-25569)*86400*1000); if(!isNaN(d))return d.toISOString().slice(0,10);} let s=String(v).trim(),p=s.split(/[\/\-]/); if(p.length===2){let dia=parseInt(p[0]),mes=parseInt(p[1])-1; if(!isNaN(dia)&&!isNaN(mes)&&dia>=1&&dia<=31&&mes>=0&&mes<=11){let d=new Date(new Date().getFullYear(),mes,dia); if(!isNaN(d))return d.toISOString().slice(0,10);}} if(p.length===3){let dia=parseInt(p[0]),mes=parseInt(p[1])-1,ano=parseInt(p[2]); if(!isNaN(dia)&&!isNaN(mes)&&!isNaN(ano)&&ano>1900){let d=new Date(ano,mes,dia); if(!isNaN(d))return d.toISOString().slice(0,10);}} let d=new Date(s); if(!isNaN(d))return d.toISOString().slice(0,10); return null;}
+function converterQtd(v){if(v==null||v=="")return 0; if(typeof v==='number')return v; let n=parseFloat(String(v).trim().replace(',','.')); return isNaN(n)?0:n;}
+function excelSerialToDate(s){if(typeof s!=='number')return String(s); const d=new Date((s-25569)*86400*1000); return `${String(d.getUTCDate()).padStart(2,'0')}/${String(d.getUTCMonth()+1).padStart(2,'0')}/${d.getUTCFullYear()}`;}
+function excelSerialToDateTime(s){if(typeof s!=='number')return String(s); const days=Math.floor(s),frac=s-days; const d=new Date((days-25569)*86400*1000); const dia=String(d.getUTCDate()).padStart(2,'0'),mes=String(d.getUTCMonth()+1).padStart(2,'0'),ano=d.getUTCFullYear(); const totalSec=Math.round(frac*86400); return `${dia}/${mes}/${ano} ${String(Math.floor(totalSec/3600)).padStart(2,'0')}:${String(Math.floor((totalSec%3600)/60)).padStart(2,'0')}`;}
+function unificarSegmento(segRaw){if(!segRaw)return""; const n=segRaw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/\s+/g,' ').trim(); if(n.includes("N2")&&(n.includes("TECNICO")||n.includes("CLARO")))return"NET_TECNICO"; return segRaw.trim();}
+function formatarHorarioSimples(v){if(v===undefined||v===null||v=="")return""; let s=String(v).trim(); if(/^\d{1,2}:\d{2}(:\d{2})?$/.test(s))return s.substring(0,5); if(typeof v==='number'){let ts=Math.round(v*86400); return `${String(Math.floor(ts/3600)).padStart(2,'0')}:${String(Math.floor((ts%3600)/60)).padStart(2,'0')}`;} return s;}
+function obterClasseHE(m){if(m<=10)return"linha-verde"; if(m<=15)return"linha-amarelo"; return"linha-vermelho";}
+function obterMatriculaPorNome(nome){if(dadosHominum&&dadosHominum.length){const encontrado=dadosHominum.find(d=>normalizarNome(d.operador)===normalizarNome(nome)); if(encontrado)return encontrado.matricula;} if(dadosD0&&dadosD0.length){const encontrado=dadosD0.find(d=>normalizarNome(d.operador)===normalizarNome(nome)); if(encontrado)return encontrado.matricula;} return'';}
+function obterClassePausa(tipo,valorSeg){if(tipo==='particular'){if(valorSeg<=120)return'linha-verde'; else if(valorSeg<=312)return'linha-amarelo'; else return'linha-vermelho';} const metas={descanso:META_DESCANSO,lanche:META_LANCHE,nr17:META_NR17}; const meta=metas[tipo]; if(!meta||valorSeg<=0)return'linha-verde'; const pct=(meta/valorSeg)*100; if(pct>=95.25)return'linha-verde';if(pct>=88.90)return'linha-amarelo';return'linha-vermelho';}
+function obterPlanejadoReferencia(nome) {
+    const nomeNorm = normalizarNome(nome);
+
+    // 1. HOMINUM (escala contratual – sempre a referência principal)
+    if (dadosHominum && dadosHominum.length > 0) {
+        const opHominum = dadosHominum.find(d => normalizarNome(d.operador) === nomeNorm);
+        if (opHominum && opHominum.escala) {
+            const escala = String(opHominum.escala).trim();
+            const partes = escala.split(/[-–—]|(?:\s+(?:às|as|a)\s+)/i).map(p => p.trim()).filter(p => p);
+            if (partes.length >= 2) {
+                const loginMin = converterMinutos(partes[0]);
+                let logoutMin = converterMinutos(partes[1]);
+                if (logoutMin < loginMin) logoutMin += 24 * 60;
+                let planejadoMin = logoutMin - loginMin;
+                // Limita a jornada máxima a 6h20 (380 min) – ajuste conforme necessário
+                if (planejadoMin > 380) planejadoMin = 380;
+                if (planejadoMin > 0 && planejadoMin <= 24 * 60) return planejadoMin * 60; // segundos
+            }
+        }
+    }
+
+    // 2. D0 (planejadoMin) – usado apenas se não encontrado no HOMINUM
+    if (dadosD0 && dadosD0.length > 0) {
+        const opD0 = dadosD0.find(d => normalizarNome(d.operador) === nomeNorm && d.planejadoMin > 0);
+        if (opD0) return opD0.planejadoMin * 60;
+    }
+
+    // 3. Mapa planejadoPorOperador (calculado da escala)
+    if (planejadoPorOperador && planejadoPorOperador.size > 0) {
+        for (let [chave, minutos] of planejadoPorOperador.entries()) {
+            if (normalizarNome(chave) === nomeNorm) return minutos * 60;
+        }
+    }
+
+    return META_PRODUTIVO_SEG;
+}
+function obterMetaProdutivo(n){return Math.max(0,obterPlanejadoReferencia(n)-40*60);}
+function obterClasseGrupo(g){const x=g.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase(); if(x.includes("DETRATOR")||x.includes("DETRATORE")||x.includes("DETRACTOR")||x==="DET")return"detrator"; if(x.includes("NEUTRO")||x.includes("NEUTRA")||x==="NEU")return"neutro"; if(x.includes("PROMOTOR")||x.includes("PROMOTORE")||x==="PRO")return"promotor"; return"";}
+
+// ==================== PROCESSAMENTO DE PLANILHAS ====================
+function processarPlanilhaD0(wb){ const sheet=wb.Sheets[wb.SheetNames[0]]; const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""}); if(rows.length<3)return false; let inicio=-1; for(let i=0;i<Math.min(30,rows.length);i++){ const r=rows[i]; if(!r||!r.length)continue; const c0=String(r[0]||"").trim().toUpperCase(); if(c0==="MATRÍCULA"||c0==="MATRICULA"){inicio=i+1;break;} if(/^\d{4,}$/.test(c0)&&r[1]&&String(r[1]).trim()){inicio=i;break;}} if(inicio<0)inicio=2; const dados=[]; planejadoPorOperador.clear(); for(let i=inicio;i<rows.length;i++){ const r=rows[i]; if(!r||!r.length)continue; const mat=r[0]?String(r[0]).trim():""; const op=r[1]?String(r[1]).trim():""; if(!mat||!op)continue; const loginEsc=formatarHorarioSimples(r[5]),logoutEsc=formatarHorarioSimples(r[6]); const horario=(loginEsc&&logoutEsc)?`${loginEsc} - ${logoutEsc}`:(loginEsc||logoutEsc||""); const loginReal=formatarHorarioSimples(r[8]); const planMin=converterMinutos(r[11]),realMin=converterMinutos(r[12]); const atrasoMin=converterMinutos(r[15]),perdidoMin=converterMinutos(r[16]); const aus=r[10]?String(r[10]).trim():"",just=r[18]?String(r[18]).trim():""; const ger=r[4]?String(r[4]).trim():"",coord=r[3]?String(r[3]).trim():"",sup=r[2]?String(r[2]).trim():""; const heRealRaw=r[21]; const heRealMin=(heRealRaw!==undefined&&heRealRaw!==null&&heRealRaw!="")?converterMinutos(heRealRaw):0; const pausaPctRaw = r[19]; // coluna T
+    let pausaPct = "";
+    if (pausaPctRaw !== undefined && pausaPctRaw !== null && pausaPctRaw !== "") {
+        let val = parseFloat(String(pausaPctRaw).replace(',', '.'));
+        if (!isNaN(val)) {
+            // val já é um decimal (ex.: 0,069389), multiplicar por 100 para porcentagem
+            pausaPct = (val * 100).toFixed(1).replace('.', ',') + "%";
+        }
+    }
+    if(loginEsc&&logoutEsc){let ini=converterMinutos(loginEsc),fim=converterMinutos(logoutEsc); if(fim<ini)fim+=24*60; const pd=fim-ini; if(pd>0)planejadoPorOperador.set(op,pd);} dados.push({matricula:mat,gerente:ger,coordenador:coord,supervisor:sup,operador:op,horarioEscala:horario,loginReal,planejadoMin:planMin,realMin,tempoAtrasoMin:atrasoMin,tempoPerdidoMin:perdidoMin,ausencia:aus,justificativa:just,heRealizadaMin:heRealMin,pausaPct:pausaPct,
+segmento:""});} dadosD0=dados; if(mapaHierarquia.size)aplicarHierarquia(); return true;}
+function processarPlanilhaMensal(wb){ const sheet=wb.Sheets[wb.SheetNames[0]]; const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""}); if(rows.length<3)return false; const prodMap=new Map(),qualGlobal=new Map(),qualTotDia=new Map(),datasSet=new Set(),semanasSet=new Set(); for(let i=2;i<rows.length;i++){ const r=rows[i]; const nome=r[0]?String(r[0]).trim():""; if(!nome)continue; const dk=normalizarData(r[1]); if(!dk)continue; const semana=r[2]?String(r[2]).trim():""; datasSet.add(dk); if(semana)semanasSet.add(semana); const logado=converterSegundos(r[42]),desc=converterSegundos(r[17]),lanche=converterSegundos(r[20]),part=converterSegundos(r[23]),nr17=converterSegundos(r[21]); if(logado>0||desc>0||lanche>0||part>0||nr17>0){ if(!prodMap.has(nome))prodMap.set(nome,new Map()); const dm=prodMap.get(nome); if(!dm.has(dk))dm.set(dk,{logado:0,desc:0,lanche:0,part:0,nr17:0,semana}); const ac=dm.get(dk); ac.logado+=logado; ac.desc+=desc; ac.lanche+=lanche; ac.part+=part; ac.nr17+=nr17;} const atend=converterQtd(r[6]),r60=converterQtd(r[9]),r72=converterQtd(r[11]),tmoRaw=r[45],tmoVal=(tmoRaw!==undefined&&tmoRaw!==null&&tmoRaw!="")?Math.round(parseFloat(String(tmoRaw).replace(',','.'))):null; const transferRaw=r[51]; let transferVal=null; if(transferRaw!==undefined&&transferRaw!==null&&transferRaw!==""){transferVal=parseFloat(String(transferRaw).replace(',','.')); if(!isNaN(transferVal)){if(transferVal<=1)transferVal=transferVal*100;} else transferVal=null;} if(atend>0||r60>0||r72>0||tmoVal!==null||transferVal!==null){const chave=nome+"|"+dk; if(!qualTotDia.has(chave))qualTotDia.set(chave,{atendidas:0,rech60:0,rech72:0,somaTmo:0,countTmo:0,transfer:null,countTransfer:0,semana}); const dt=qualTotDia.get(chave); dt.atendidas+=atend; dt.rech60+=r60; dt.rech72+=r72; if(tmoVal!==null){dt.somaTmo+=tmoVal; dt.countTmo++;} if(transferVal!==null&&!isNaN(transferVal)){if(dt.transfer===null)dt.transfer=0; dt.transfer+=transferVal; dt.countTransfer++;} if(!qualGlobal.has(nome))qualGlobal.set(nome,{totAtend:0,totRech60:0,totRech72:0,somaTmo:0,countTmo:0,somaTransfer:0,countTransfer:0}); const g=qualGlobal.get(nome); g.totAtend+=atend; g.totRech60+=r60; g.totRech72+=r72; if(tmoVal!==null){g.somaTmo+=tmoVal; g.countTmo++;} if(transferVal!==null&&!isNaN(transferVal)){g.somaTransfer+=transferVal; g.countTransfer++;}}} listaDatas=Array.from(datasSet).sort(); listaSemanas=Array.from(semanasSet).sort(); const ds=document.getElementById("filtroDataSelect"); if(ds){ds.innerHTML='<option value="">Todas as datas</option>'; listaDatas.forEach(d=>{const p=d.split("-"); const o=document.createElement("option"); o.value=d; o.textContent=`${p[2]}/${p[1]}/${p[0]}`; ds.appendChild(o);});} const ss=document.getElementById("filtroSemana"); if(ss){ss.innerHTML='<option value="">Todas</option>'; listaSemanas.forEach(s=>{const o=document.createElement("option"); o.value=s; o.textContent=s; ss.appendChild(o);});} const evolQual=new Map(),mapPorOp=new Map(); for(let[chave,tot]of qualTotDia){const[nome,data]=chave.split('|'); if(!mapPorOp.has(nome))mapPorOp.set(nome,new Map()); mapPorOp.get(nome).set(data,tot);} for(let[nome,diasMap]of mapPorOp){const series=[]; for(let[data,tot]of diasMap){series.push({data,rech60:tot.atendidas>0?(tot.rech60/tot.atendidas)*100:0,rech72:tot.atendidas>0?(tot.rech72/tot.atendidas)*100:0,tmo:tot.countTmo>0?tot.somaTmo/tot.countTmo:0,atendidas:tot.atendidas,rech60Abs:tot.rech60,rech72Abs:tot.rech72,transfer:tot.countTransfer>0?tot.transfer/tot.countTransfer:0,semana:tot.semana});} series.sort((a,b)=>a.data.localeCompare(b.data)); evolQual.set(nome,series);} dadosEvolucaoQual=evolQual; dadosQualidadeGlobal=[]; dadosQualidadeTotais=[]; for(let[nome,g]of qualGlobal){dadosQualidadeGlobal.push({nome,rech60Media:g.totAtend>0?(g.totRech60/g.totAtend)*100:0,rech72Media:g.totAtend>0?(g.totRech72/g.totAtend)*100:0,tmoMedia:g.countTmo>0?g.somaTmo/g.countTmo:0,transferMedia:g.countTransfer>0?g.somaTransfer/g.countTransfer:0,totAtend:g.totAtend,totRech60:g.totRech60,totRech72:g.totRech72}); dadosQualidadeTotais.push({nome,totAtend:g.totAtend,totRech60:g.totRech60,totRech72:g.totRech72,transferAbs:g.somaTransfer,countTransfer:g.countTransfer});} dadosQualidadeGlobal.sort((a,b)=>a.nome.localeCompare(b.nome)); const medProd=[]; for(let[nome,dm]of prodMap){let sl=0,sd=0,slan=0,sp=0,snr=0; const series=[]; for(let[data,v]of dm){sl+=v.logado; sd+=v.desc; slan+=v.lanche; sp+=v.part; snr+=v.nr17; series.push({data,logado:v.logado,produtivo:v.logado-v.nr17,desc:v.desc,lanche:v.lanche,part:v.part,nr17:v.nr17,semana:v.semana});} series.sort((a,b)=>a.data.localeCompare(b.data)); dadosEvolucaoProd.set(nome,series); medProd.push({nome,dias:dm.size,logadoMedia:sl/dm.size,descMedia:sd/dm.size,lancheMedia:slan/dm.size,partMedia:sp/dm.size,nr17Media:snr/dm.size});} medProd.sort((a,b)=>a.nome.localeCompare(b.nome)); dadosOperadoresMedia=medProd; return true;}
+function processarPlanilhaHominum(wb){ 
+    const sheet=wb.Sheets[wb.SheetNames[0]]; 
+    const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""}); 
+    if(rows.length<2)return false; 
+    const dados=[]; 
+    mapaHierarquia.clear(); 
+    cacheGerenteOps.clear();
+    cacheCoordOps.clear();
+    cacheSupOps.clear();
+    
+    for(let i=1;i<rows.length;i++){ 
+        const r=rows[i]; 
+        const m=r[0]?String(r[0]).trim():""; 
+        const op=r[4]?String(r[4]).trim():""; 
+        if(!m||!op)continue; 
+        const supervisor=r[5]?String(r[5]).trim():""; 
+        const coordenador=r[6]?String(r[6]).trim():""; 
+        const segmento=r[11]?String(r[11]).trim():""; 
+        const gerente=r[7]?String(r[7]).trim():"";
+        
+        dados.push({
+            matricula:m,
+            operador:op,
+            escala:r[17]?String(r[17]).trim():"",
+            pin:r[1]?String(r[1]).trim():"",
+            login:r[3]?String(r[3]).trim():"",
+            loginRede:r[19]?String(r[19]).trim():"",
+            segmento:unificarSegmento(segmento),
+            local:r[21]?String(r[21]).trim():"",
+            gerente,
+            coordenador,
+            supervisor
+        }); 
+        
+        // Monta o mapaHierarquia
+        if(supervisor||coordenador||segmento||gerente){
+            mapaHierarquia.set(normalizarNome(op),{
+                supervisor,
+                coordenador,
+                segmento:unificarSegmento(segmento),
+                gerente
+            });
+        }
+    } 
+    dadosHominum=dados;
+    
+    // Preenche os caches
+    for (const [opNome, h] of mapaHierarquia.entries()) {
+        if (h.gerente) {
+            const gChave = normalizarNome(h.gerente);
+            if (!cacheGerenteOps.has(gChave)) cacheGerenteOps.set(gChave, []);
+            cacheGerenteOps.get(gChave).push(opNome);
+        }
+        if (h.coordenador) {
+            const cChave = normalizarNome(h.coordenador);
+            if (!cacheCoordOps.has(cChave)) cacheCoordOps.set(cChave, []);
+            cacheCoordOps.get(cChave).push(opNome);
+        }
+        if (h.supervisor) {
+            const sChave = normalizarNome(h.supervisor);
+            if (!cacheSupOps.has(sChave)) cacheSupOps.set(sChave, []);
+            cacheSupOps.get(sChave).push(opNome);
+        }
+    }
+    
+    aplicarHierarquia(); 
+    return true;
+}
+function processarPlanilhaTNPS(wb){ let sheet=null; for(let n of wb.SheetNames){if(n.trim().toUpperCase()==="ANALITICO DE CASOS - J1"){sheet=wb.Sheets[n];break;}} if(!sheet){alert('Planilha TNPS não encontrada!'); return false;} const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""}); if(rows.length<2)return false; const mc={}; let cab=-1; for(let i=0;i<Math.min(10,rows.length);i++){const r=rows[i]; if(!r||!r.length)continue; for(let j=0;j<r.length;j++){const c=String(r[j]||"").trim().toUpperCase(); if(c==="DT"||c==="MÊS"||c==="MES")mc.mes=j; if(c==="JORNADA CLARO"||c==="SUPORTE"||c==="BLOCO"||c==="JORNADA")mc.suporte=j; if(c==="OPERADOR"||c==="NOME"||c==="NOME OPERADOR")mc.operador=j; if(c==="NOTA"||c==="AVALIAÇÃO"||c==="AVALIACAO")mc.nota=j; if(c==="NOTA 2"||c==="GRUPO"||c==="CLASSIFICAÇÃO"||c==="CLASSIFICACAO"||c==="CATEGORIA")mc.grupo=j; if(c==="GERENTE"||c==="GERÊNCIA"||c==="GERENCIA")mc.gerente=j; if(c==="SUPERVISOR"||c==="SUPERVISÃO"||c==="SUPERVISAO")mc.supervisor=j; if(c==="COORDENADOR"||c==="COORDENAÇÃO"||c==="COORDENACAO")mc.coordenador=j; if(c==="DATA")mc.data=j; if(c==="SEMANA")mc.semana=j; if(c==="DAC POSTURA DO ATENDENTE")mc.postura=j; if(c==="HORA"||c==="HORA DO CONTATO")mc.hora=j; if(c==="CÓDIGO OPERADORA"||c==="CODIGO OPERADORA")mc.codOperadora=j; if(c==="CONTRATO")mc.contrato=j; if(c==="COMENTÁRIO"||c==="COMENTARIO"||c==="OBSERVAÇÃO"||c=="OBS")mc.comentario=j; if(c==="LOGIN")mc.login=j;} if(Object.keys(mc).length>=7){cab=i;break;}} if(mc.data===undefined)mc.data=3; if(mc.semana===undefined)mc.semana=4; if(mc.hora===undefined)mc.hora=15; if(mc.codOperadora===undefined)mc.codOperadora=10; if(mc.contrato===undefined)mc.contrato=11; if(mc.comentario===undefined)mc.comentario=18; if(mc.login===undefined)mc.login=12; const dados=[]; const ini=(cab>=0)?cab+1:1; for(let i=ini;i<rows.length;i++){const r=rows[i]; if(!r||!r.length)continue; const mes=r[mc.mes]?String(r[mc.mes]).trim().toUpperCase():""; const sup=r[mc.suporte]?String(r[mc.suporte]).trim().toUpperCase():""; if(!mes.includes("05")||!mes.includes("2026"))continue; if(!sup.includes("BL")||sup.includes("TV"))continue; const op=r[mc.operador]?String(r[mc.operador]).trim():""; if(!op)continue; const notaRaw=r[mc.nota]; const nota=notaRaw!==undefined&&notaRaw!==null?parseFloat(String(notaRaw).replace(',','.')):0; const grupo=r[mc.grupo]?String(r[mc.grupo]).trim():""; const ger=r[mc.gerente]?String(r[mc.gerente]).trim():""; const superv=r[mc.supervisor]?String(r[mc.supervisor]).trim():""; const coord=r[mc.coordenador]?String(r[mc.coordenador]).trim():""; const rawData=r[mc.data]; const data=(typeof rawData==='number')?excelSerialToDate(rawData):String(rawData).trim(); const semRaw=r[mc.semana]?String(r[mc.semana]).trim():""; const sem = normalizarSemana(semRaw); const postRaw=r[mc.postura]; const post=(postRaw!==undefined&&postRaw!==null&&postRaw!="")?parseFloat(String(postRaw).replace(',','.')):null; const rawHora=r[mc.hora]; const hora=(typeof rawHora==='number')?excelSerialToDateTime(rawHora):String(rawHora).trim(); const k=r[mc.codOperadora]?String(r[mc.codOperadora]).trim():""; const l=r[mc.contrato]?String(r[mc.contrato]).trim():""; let contrato=""; if(k){let kf=k; if(kf.length===1)kf="00"+kf; else if(kf.length===2)kf="0"+kf; contrato=kf+(l||"");} else contrato=l||""; const coment=r[mc.comentario]?String(r[mc.comentario]).trim():""; const login=r[mc.login]?String(r[mc.login]).trim():""; dados.push({operador:op,nota:isNaN(nota)?0:nota,grupo,gerente:ger,supervisor:superv,coordenador:coord,data,semana:sem,postura:isNaN(post)?null:post,horaContato:hora,contrato,comentario:coment,login,segmento:""});} if(!dados.length)return false; dadosTNPS=dados; if(mapaHierarquia.size)aplicarHierarquia(); return true;}
+
+function processarPlanilhaOferta(wb) {
+    let sheet = null;
+    console.log("Processando BASE_SPEECH...");
+
+    for (let n of wb.SheetNames) {
+        if (n.trim().toUpperCase().includes("BASE_SPEECH")) { sheet = wb.Sheets[n]; break; }
+    }
+    if (!sheet) { alert('Planilha "BASE_SPEECH" não encontrada!'); return false; }
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+    if (rows.length < 2) return false;
+
+    let headerRow = -1;
+    for (let i = 0; i < Math.min(5, rows.length); i++) {
+        const r = rows[i];
+        if (r && r.length > 0 && String(r[0] || "").trim().toUpperCase().includes("OPERADOR")) {
+            headerRow = i;
+            break;
+        }
+    }
+
+    const dados = [];
+    const startRow = headerRow >= 0 ? headerRow + 1 : 1;
+
+    // Pré-carregar um mapa auxiliar para normalização rápida
+    const normalizacaoLocal = new Map();
+    const getNomeCanonico = (nome) => {
+        const nomeNorm = normalizarNome(nome);
+        if (normalizacaoLocal.has(nomeNorm)) return normalizacaoLocal.get(nomeNorm);
+        // Busca simples no mapaHierarquia (já normalizado)
+        if (mapaHierarquia.has(nomeNorm)) {
+            normalizacaoLocal.set(nomeNorm, nomeNorm);
+            return nomeNorm;
+        }
+        // Busca por similaridade (apenas uma vez por nome novo)
+        let melhorScore = 0, melhorChave = null;
+        for (let [key] of mapaHierarquia.entries()) {
+            const score = compararNomesProgressiva(nomeNorm, key);
+            if (score > melhorScore) { melhorScore = score; melhorChave = key; }
+        }
+        const resultado = (melhorScore >= 0.8 && melhorChave) ? melhorChave : nomeNorm;
+        normalizacaoLocal.set(nomeNorm, resultado);
+        return resultado;
+    };
+
+    // Limpar caches globais uma única vez
+    cacheOfertaAgregada.clear();
+    cacheOfertaPorData.clear();
+    cacheOfertaPorSemana.clear();
+
+    for (let i = startRow; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || !r.length) continue;
+        const operadorRaw = r[0] ? String(r[0]).trim() : "";
+        if (!operadorRaw) continue;
+
+        const operador = getNomeCanonico(operadorRaw);       // normaliza apenas uma vez por operador novo
+        const scriptTnps = parseFloat(String(r[1] || "0").replace(',', '.')) || 0;
+        const chamadas   = parseFloat(String(r[2] || "0").replace(',', '.')) || 0;
+        const outage     = parseFloat(String(r[5] || "0").replace(',', '.')) || 0;
+        const vtaReset   = parseFloat(String(r[6] || "0").replace(',', '.')) || 0;
+        const dataRaw = r[3];
+        const data = (typeof dataRaw === 'number') ? excelSerialToDate(dataRaw) : String(dataRaw).trim();
+        const semanaRaw = r[4] ? String(r[4]).trim() : "";
+        const semana = normalizarSemana(semanaRaw);
+
+        // Preenche diretamente os caches (sem criar objeto intermediário desnecessário)
+        const chave = `${operador}|${data}|${semana}`;
+        const existente = cacheOfertaAgregada.get(chave);
+        if (existente) {
+            existente.chamadas += chamadas;
+            existente.scriptTnps += scriptTnps;
+            existente.outage += outage;
+            existente.vtaReset += vtaReset;
+        } else {
+            cacheOfertaAgregada.set(chave, { chamadas, scriptTnps, outage, vtaReset });
+        }
+
+        // Cache por data
+        let dataMap = cacheOfertaPorData.get(data);
+        if (!dataMap) { dataMap = new Map(); cacheOfertaPorData.set(data, dataMap); }
+        const dataVal = dataMap.get(operador);
+        if (dataVal) {
+            dataVal.chamadas += chamadas;
+            dataVal.scriptTnps += scriptTnps;
+            dataVal.outage += outage;
+            dataVal.vtaReset += vtaReset;
+        } else {
+            dataMap.set(operador, { chamadas, scriptTnps, outage, vtaReset });
+        }
+
+        // Cache por semana
+        let semMap = cacheOfertaPorSemana.get(semana);
+        if (!semMap) { semMap = new Map(); cacheOfertaPorSemana.set(semana, semMap); }
+        const semVal = semMap.get(operador);
+        if (semVal) {
+            semVal.chamadas += chamadas;
+            semVal.scriptTnps += scriptTnps;
+            semVal.outage += outage;
+            semVal.vtaReset += vtaReset;
+        } else {
+            semMap.set(operador, { chamadas, scriptTnps, outage, vtaReset });
+        }
+    }
+
+    // Enriquecer com hierarquia (apenas uma vez por operador)
+    if (mapaHierarquia.size) {
+        const hierarquiaCache = new Map();
+        for (let d of dados) {
+            if (!hierarquiaCache.has(d.operador)) {
+                const h = buscarNaHierarquia(d.operador);
+                hierarquiaCache.set(d.operador, h);
+            }
+            const h = hierarquiaCache.get(d.operador);
+            if (h) {
+                d.supervisor = h.supervisor || "";
+                d.coordenador = h.coordenador || "";
+                d.gerente = h.gerente || "";
+                d.segmento = unificarSegmento(h.segmento || "");
+            }
+        }
+    }
+
+    window.dadosOferta = dados;
+    dadosOferta = dados;
+    // Salva uma cópia profunda para exportação (não será afetada por alterações posteriores)
+    dadosOfertaExport = JSON.parse(JSON.stringify(dadosOferta));
+    console.log("dadosOfertaExport atualizado:", dadosOfertaExport.length, "registros");
+
+    return true;
+}
+
+async function processarMultiplosHE(files){ mapaHECadastrada.clear(); for(const f of files){const data=await f.arrayBuffer(); const wb=XLSX.read(data,{type:'array'}); const sheet=wb.Sheets[wb.SheetNames[0]]; const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""}); if(rows.length<2)continue; for(let i=1;i<rows.length;i++){const r=rows[i]; const mat=r[0]?String(r[0]).trim():""; if(!mat)continue; const heRaw=r[2]; let heMin=0; if(heRaw!==undefined&&heRaw!==null&&heRaw!="")heMin=converterMinutos(heRaw); mapaHECadastrada.set(mat,(mapaHECadastrada.get(mat)||0)+heMin);}} if(dadosD0.length)aplicarFiltrosD0(); return mapaHECadastrada.size;}
+function aplicarHierarquia(){ if(!mapaHierarquia.size)return; if(dadosTNPS.length){for(let d of dadosTNPS){const h=buscarNaHierarquia(d.operador); if(h){if(h.supervisor)d.supervisor=h.supervisor; if(h.coordenador)d.coordenador=h.coordenador; d.segmento=unificarSegmento(h.segmento||"");}else{d.segmento="";}} preencherFiltrosTNPS(); aplicarFiltrosTNPS();} if(dadosD0.length){for(let d of dadosD0){const h=buscarNaHierarquia(d.operador); if(h){if(h.supervisor)d.supervisor=h.supervisor; if(h.coordenador)d.coordenador=h.coordenador; d.segmento=unificarSegmento(h.segmento||"");}else{d.segmento="";}} atualizarFiltrosD0();} if(dadosHominum.length){for(let d of dadosHominum){const h=buscarNaHierarquia(d.operador); if(h){if(h.supervisor)d.supervisor=h.supervisor; if(h.coordenador)d.coordenador=h.coordenador; d.segmento=unificarSegmento(h.segmento||"");}} preencherFiltrosHominum(); aplicarFiltrosHominum();} if(dadosOferta.length){for(let d of dadosOferta){const h=buscarNaHierarquia(d.operador); if(h){d.supervisor=h.supervisor||""; d.coordenador=h.coordenador||""; d.gerente=h.gerente||""; d.segmento=unificarSegmento(h.segmento||"");}}} if(dadosOperadoresMedia.length||dadosQualidadeGlobal.length)preencherFiltrosProdQual();}
+
+// ==================== FILTROS E TABELAS ====================
+function preencherFiltrosProdQual(){if(!mapaHierarquia.size)return; const coords=new Set(),supervs=new Set(); for(let[nome,h]of mapaHierarquia){if(h.supervisor)supervs.add(h.supervisor); if(h.coordenador)coords.add(h.coordenador);} const sc=document.getElementById("filtroCoordenadorProdQual"); sc.innerHTML='<option value="">Todos</option>'; [...coords].sort().forEach(c=>{let o=document.createElement("option"); o.value=c; o.textContent=c; sc.appendChild(o);}); document.getElementById("filtroSupervisorProdQual").innerHTML='<option value="">Todos</option>'; atualizarOperadoresProdQual();}
+function atualizarOperadoresProdQual(){const coord=document.getElementById("filtroCoordenadorProdQual").value,sup=document.getElementById("filtroSupervisorProdQual").value; const sel=document.getElementById("selecionarOperadorPrincipal"); sel.innerHTML='<option value="TODOS">Todos os operadores</option>'; const todos=new Set(); if(dadosOperadoresMedia.length)dadosOperadoresMedia.forEach(o=>todos.add(o.nome)); if(dadosQualidadeGlobal.length)dadosQualidadeGlobal.forEach(o=>todos.add(o.nome)); for(let op of[...todos].sort()){const ch=normalizarNome(op),h=mapaHierarquia.get(ch); if(coord&&(!h||h.coordenador!==coord))continue; if(sup&&(!h||h.supervisor!==sup))continue; let o=document.createElement("option"); o.value=op; o.textContent=op; sel.appendChild(o);}}
+function aplicarFiltrosProdQual(){atualizarOperadoresProdQual(); if(dadosOperadoresMedia.length)atualizarProd(); if(dadosQualidadeGlobal.length)atualizarQual();}
+function atualizarFiltrosD0(){if(!dadosD0.length)return; const gerentes=[...new Set(dadosD0.map(d=>d.gerente).filter(g=>g))].sort(); const selGer=document.getElementById("filtroGerenteD0"); selGer.innerHTML='<option value="">Todos</option>'; gerentes.forEach(g=>{let o=document.createElement("option"); o.value=g; o.textContent=g; selGer.appendChild(o);}); document.getElementById("filtroCoordenadorD0").innerHTML='<option value="">Todos</option>'; const segmentos=[...new Set(dadosD0.map(d=>d.segmento).filter(s=>s))].sort(); const selSeg=document.getElementById("filtroSegmentoD0"); selSeg.innerHTML='<option value="">Todos</option>'; segmentos.forEach(s=>{let o=document.createElement("option"); o.value=s; o.textContent=s; selSeg.appendChild(o);}); document.getElementById("filtroSupervisorD0").innerHTML='<option value="">Todos</option>'; aplicarFiltrosD0();}
+function obterDadosFiltradosBase(){const g=document.getElementById("filtroGerenteD0").value,c=document.getElementById("filtroCoordenadorD0").value,seg=document.getElementById("filtroSegmentoD0").value,s=document.getElementById("filtroSupervisorD0").value; return dadosD0.filter(d=>(!g||d.gerente===g)&&(!c||d.coordenador===c)&&(!seg||d.segmento===seg)&&(!s||d.supervisor===s));}
+function aplicarFiltrosD0(){if(!dadosD0.length)return; let f=obterDadosFiltradosBase(); f.sort((a,b)=>{let ha=a.tempoAtrasoMin+a.tempoPerdidoMin+(a.ausencia?Math.max(0,(planejadoPorOperador.get(a.operador)||340)-40):0); let hb=b.tempoAtrasoMin+b.tempoPerdidoMin+(b.ausencia?Math.max(0,(planejadoPorOperador.get(b.operador)||340)-40):0); return ha-hb;}); dadosD0Filtrados=f; atualizarTabelaD0(); atualizarInsightLogadosSemEscala(); atualizarInsightAusentes();}
+function atualizarTabelaD0(){const tb=document.querySelector("#tabelaD0 tbody"); tb.innerHTML=""; totalHENecessariaMin=0; totalHECadastradaMin=0; for(let d of dadosD0Filtrados){const r=tb.insertRow(); let he=d.tempoAtrasoMin+d.tempoPerdidoMin; if(d.ausencia&&d.ausencia!="")he=Math.max(0,(planejadoPorOperador.get(d.operador)||340)-40); r.className=obterClasseHE(he); const hc=mapaHECadastrada.get(d.matricula)||0; totalHECadastradaMin+=hc; totalHENecessariaMin+=he; r.insertCell(0).textContent=d.operador; r.insertCell(1).textContent=d.matricula||"-"; r.insertCell(2).textContent=d.horarioEscala||"-"; r.insertCell(3).textContent=d.loginReal||"-"; r.insertCell(4).textContent=formatarHorasMinutosSegundos(d.planejadoMin); r.insertCell(5).textContent=formatarHorasMinutosSegundos(d.realMin); r.insertCell(6).textContent = d.pausaPct || "-"; // NOVA COLUNA
+r.insertCell(7).textContent=formatarHorasMinutosSegundos(d.tempoAtrasoMin); // era 6
+r.insertCell(8).textContent=formatarHorasMinutosSegundos(d.tempoPerdidoMin); // era 7
+r.insertCell(9).textContent=formatarHorasMinutosSegundos(he);               // era 8
+r.insertCell(10).textContent=formatarHorasMinutosSegundos(d.heRealizadaMin||0); // era 9
+r.insertCell(11).textContent=formatarHorasMinutosSegundos(hc);              // era 10
+} const nc=document.getElementById("totalHENecessariaCard"),nv=document.getElementById("totalHENecessariaValor"),cc=document.getElementById("totalHECadastradaCard"),cv=document.getElementById("totalHECadastradaValor"),sc=document.getElementById("saldoHECard"),sv=document.getElementById("saldoHEValor"); if(totalHENecessariaMin>0){nc.style.display="block"; nv.textContent=formatarHorasMinutosSegundos(totalHENecessariaMin);}else{nc.style.display="none";} if(totalHECadastradaMin>0){cc.style.display="block"; cv.textContent=formatarHorasMinutosSegundos(totalHECadastradaMin);}else{cc.style.display="none";} const saldo=totalHECadastradaMin-totalHENecessariaMin; sc.style.display="block"; sv.textContent=`${saldo>=0?'+':'-'} ${formatarHorasMinutosSegundos(Math.abs(saldo))}`; sv.style.color=saldo>=0?'#2ecc71':'#e74c3c';}
+function atualizarInsightLogadosSemEscala(){const cont=document.getElementById("insightLogadosSemEscala"),tbody=cont.querySelector("tbody"); const logadosSemEscala=dadosD0Filtrados.filter(d=>d.loginReal&&d.loginReal.trim()!=""&&(!d.horarioEscala||d.horarioEscala.trim()==""||d.horarioEscala.trim()=="-")); if(!logadosSemEscala.length){cont.style.display="none"; return;} tbody.innerHTML=""; for(let d of logadosSemEscala){const r=tbody.insertRow(); r.insertCell(0).textContent=d.operador; r.insertCell(1).textContent=d.matricula||"-"; r.insertCell(2).textContent=d.supervisor||"-"; r.insertCell(3).textContent=d.loginReal; r.insertCell(4).textContent=d.horarioEscala||"Sem escala";} cont.style.display="block";}
+function atualizarInsightAusentes(){const ausentes=dadosD0Filtrados.filter(d=>d.ausencia&&d.ausencia!=""); const cont=document.getElementById("insightAusentes"),tbody=cont.querySelector("tbody"); if(!ausentes.length){cont.style.display="none"; return;} tbody.innerHTML=""; for(let d of ausentes){const r=tbody.insertRow(); r.insertCell(0).textContent=d.operador; r.insertCell(1).textContent=d.matricula||"-"; r.insertCell(2).textContent=d.supervisor||"-"; r.insertCell(3).textContent=d.justificativa||"Sem justificativa";} cont.style.display="block";}
+function preencherFiltrosHominum(){if(!dadosHominum.length)return; const gs=[...new Set(dadosHominum.map(d=>d.gerente).filter(g=>g))].sort(); const sg=document.getElementById("filtroGerenteHominum"); sg.innerHTML='<option value="">Todos</option>'; gs.forEach(g=>{let o=document.createElement("option"); o.value=g; o.textContent=g; sg.appendChild(o);}); document.getElementById("filtroCoordenadorHominum").innerHTML='<option value="">Todos</option>'; const segs=[...new Set(dadosHominum.map(d=>d.segmento).filter(s=>s))].sort(); const selSeg=document.getElementById("filtroSegmentoHominum"); selSeg.innerHTML='<option value="">Todos</option>'; segs.forEach(s=>{let o=document.createElement("option"); o.value=s; o.textContent=s; selSeg.appendChild(o);}); document.getElementById("filtroSupervisorHominum").innerHTML='<option value="">Todos</option>';}
+function aplicarFiltrosHominum(){if(!dadosHominum.length)return; const g=document.getElementById("filtroGerenteHominum").value,c=document.getElementById("filtroCoordenadorHominum").value,seg=document.getElementById("filtroSegmentoHominum").value,s=document.getElementById("filtroSupervisorHominum").value; dadosHominumFiltrados=dadosHominum.filter(d=>(!g||d.gerente===g)&&(!c||d.coordenador===c)&&(!seg||d.segmento===seg)&&(!s||d.supervisor===s)); dadosHominumFiltrados.sort((a,b)=>a.operador.localeCompare(b.operador)); const tb=document.querySelector("#tabelaHominum tbody"); tb.innerHTML=""; for(let d of dadosHominumFiltrados){const r=tb.insertRow(); r.insertCell(0).textContent=d.matricula||"-"; r.insertCell(1).textContent=d.operador||"-"; r.insertCell(2).textContent=d.escala||"-"; r.insertCell(3).textContent=d.pin||"-"; r.insertCell(4).textContent=d.login||"-"; r.insertCell(5).textContent=d.loginRede||"-"; r.insertCell(6).textContent=d.segmento||"-"; r.insertCell(7).textContent=d.local||"-"; r.insertCell(8).textContent=d.supervisor||"-";}}
+function preencherFiltrosTNPS(){if(!dadosTNPS.length)return; const gs=[...new Set(dadosTNPS.map(d=>d.gerente).filter(g=>g))].sort(); const sg=document.getElementById("filtroGerenteTNPS"); sg.innerHTML='<option value="">Todos</option>'; gs.forEach(g=>{let o=document.createElement("option"); o.value=g; o.textContent=g; sg.appendChild(o);}); document.getElementById("filtroCoordenadorTNPS").innerHTML='<option value="">Todos</option>'; document.getElementById("filtroSupervisorTNPS").innerHTML='<option value="">Todos</option>'; document.getElementById("filtroOperadorTNPS").innerHTML='<option value="">Todos</option>'; const ds=[...new Set(dadosTNPS.map(d=>d.data).filter(d=>d))].sort(); const sd=document.getElementById("filtroDataTNPS"); sd.innerHTML='<option value="">Todas</option>'; ds.forEach(d=>{let o=document.createElement("option"); o.value=d; o.textContent=d; sd.appendChild(o);}); const ss=[...new Set(dadosTNPS.map(d=>d.semana).filter(s=>s))].sort(); const sw=document.getElementById("filtroSemanaTNPS"); sw.innerHTML='<option value="">Todas</option>'; ss.forEach(s=>{let o=document.createElement("option"); o.value=s; o.textContent=s; sw.appendChild(o);});}
+function aplicarFiltrosTNPS(){if(!dadosTNPS.length)return; const g=document.getElementById("filtroGerenteTNPS").value,c=document.getElementById("filtroCoordenadorTNPS").value,s=document.getElementById("filtroSupervisorTNPS").value,op=document.getElementById("filtroOperadorTNPS").value,d=document.getElementById("filtroDataTNPS").value,sem=document.getElementById("filtroSemanaTNPS").value; dadosTNPSFiltrados=dadosTNPS.filter(x=>(!g||x.gerente===g)&&(!c||x.coordenador===c)&&(!s||x.supervisor===s)&&(!op||x.operador===op)&&(!d||x.data===d)&&(!sem||x.semana===sem)); dadosTNPSFiltrados.sort((a,b)=>a.operador.localeCompare(b.operador)); atualizarTabelaTNPS(); atualizarTotaisTNPS(); atualizarGraficoTNPS(); atualizarGraficoPosturaTNPS(); atualizarProjecaoTNPS(); atualizarInsightSegmentosTNPS(); const operadorFiltrado = op; if(operadorFiltrado && operadorFiltrado !== "" && operadorFiltrado !== "Todos"){ exibirComentariosOperador(operadorFiltrado); }else{ document.getElementById("comentariosContainer").style.display = "none"; }}
+function atualizarTotaisTNPS(){
+    let det=0,neu=0,pro=0,total=0, somaPostura=0, countPostura=0;
+    for(let d of dadosTNPSFiltrados){
+        const c=obterClasseGrupo(d.grupo);
+        if(c==="detrator")det++; else if(c==="neutro")neu++; else if(c==="promotor")pro++;
+        total++;
+        if(d.postura!==null&&!isNaN(d.postura)){somaPostura+=d.postura; countPostura++;}
+    }
+    document.getElementById("totalDetratores").textContent=det;
+    document.getElementById("totalNeutros").textContent=neu;
+    document.getElementById("totalPromotores").textContent=pro;
+    document.getElementById("totalNotas").textContent=total;
+    const nps=total>0?((pro-det)/total)*100:0;
+        // Pintar cards de detratores, neutros, promotores, NPS
+    const cardDet = document.getElementById("cardDetratores");
+    const cardNeu = document.getElementById("cardNeutros");
+    const cardPro = document.getElementById("cardPromotores");
+    const cardNPS = document.getElementById("cardNPS");
+    [cardDet, cardNeu, cardPro, cardNPS].forEach(c => c.classList.remove("pintado-verde","pintado-amarelo","pintado-vermelho"));
+    cardDet.classList.add("pintado-vermelho");
+    cardNeu.classList.add("pintado-amarelo");
+    cardPro.classList.add("pintado-verde");
+    if (nps > 0) cardNPS.classList.add("pintado-verde");
+    else if (nps < 0) cardNPS.classList.add("pintado-vermelho");
+    else cardNPS.classList.add("pintado-amarelo");
+    document.getElementById("totalNPS").textContent=nps.toFixed(1)+"%";
+    const mediaPostura=countPostura>0?(somaPostura/countPostura).toFixed(1):"-";
+    document.getElementById("totalPostura").textContent=mediaPostura;
+    const cardPostura = document.getElementById("cardPostura");
+    cardPostura.classList.remove("pintado-verde","pintado-amarelo","pintado-vermelho");
+    if (mediaPostura !== "-") {
+        const valPostura = parseFloat(mediaPostura.replace(',','.'));
+        if (valPostura <= 2) cardPostura.classList.add("pintado-vermelho");
+        else if (valPostura < 4) cardPostura.classList.add("pintado-amarelo");
+        else cardPostura.classList.add("pintado-verde");
+    }
+
+    const g=document.getElementById("filtroGerenteTNPS").value,
+          c=document.getElementById("filtroCoordenadorTNPS").value,
+          s=document.getElementById("filtroSupervisorTNPS").value,
+          op=document.getElementById("filtroOperadorTNPS").value,
+          d=document.getElementById("filtroDataTNPS").value,
+          sem=document.getElementById("filtroSemanaTNPS").value;
+    const oferta = obterTaxaOfertaPeriodo(g, c, s, op, sem, d);
+    document.getElementById("totalOferta").textContent = oferta.taxaOferta != null ? oferta.taxaOferta.toFixed(1)+"%" : "-";
+    const cardOferta = document.getElementById("cardOferta");
+    cardOferta.classList.remove("pintado-verde","pintado-amarelo","pintado-vermelho");
+    if (oferta.taxaOferta !== null) {
+        if (oferta.taxaOferta > 20) cardOferta.classList.add("pintado-verde");
+        else if (oferta.taxaOferta >= 10) cardOferta.classList.add("pintado-amarelo");
+        else cardOferta.classList.add("pintado-vermelho");
+    }
+}
+function atualizarTabelaTNPS(){
+    const tb=document.querySelector("#tabelaTNPS tbody");
+    tb.innerHTML="";
+    if(!dadosTNPSFiltrados.length && !dadosOferta.length)return;
+
+    const mapa=new Map();
+    // Operadores com notas
+    for(let d of dadosTNPSFiltrados){
+        if(!mapa.has(d.operador)) mapa.set(d.operador,{det:0,neu:0,pro:0,somaPostura:0,countPostura:0,login:"",qtdNotas:0});
+        const e=mapa.get(d.operador);
+        const c=obterClasseGrupo(d.grupo);
+        if(c==="detrator")e.det++; else if(c==="neutro")e.neu++; else if(c==="promotor")e.pro++;
+        if(d.postura!==null&&!isNaN(d.postura)){e.somaPostura+=d.postura; e.countPostura++;}
+        if(!e.login&&d.login) e.login=d.login;
+        e.qtdNotas++;
+    }
+
+    // Operadores com oferta, mas sem notas (dentro dos filtros)
+    if (dadosOferta.length > 0) {
+        const g = document.getElementById("filtroGerenteTNPS").value,
+              c = document.getElementById("filtroCoordenadorTNPS").value,
+              s = document.getElementById("filtroSupervisorTNPS").value,
+              opFiltro = document.getElementById("filtroOperadorTNPS").value,
+              dFiltro = document.getElementById("filtroDataTNPS").value,
+              semFiltro = document.getElementById("filtroSemanaTNPS").value;
+
+        let ofertaFiltrada = dadosOferta;
+        if (g) {
+            const opsGerente = obterOperadoresPorGerente(g);
+            ofertaFiltrada = ofertaFiltrada.filter(o => opsGerente.includes(normalizarNome(o.operador)));
+        }
+        if (c) {
+            const opsCoord = obterOperadoresPorCoordenador(c);
+            ofertaFiltrada = ofertaFiltrada.filter(o => opsCoord.includes(normalizarNome(o.operador)));
+        }
+        if (s) {
+            const opsSup = obterOperadoresPorSupervisor(s);
+            ofertaFiltrada = ofertaFiltrada.filter(o => opsSup.includes(normalizarNome(o.operador)));
+        }
+        if (opFiltro && opFiltro !== "Todos") {
+            ofertaFiltrada = ofertaFiltrada.filter(o => normalizarNome(o.operador) === normalizarNome(opFiltro));
+        }
+        if (dFiltro) ofertaFiltrada = ofertaFiltrada.filter(o => o.data === dFiltro);
+        if (semFiltro) {
+            const semanaNorm = normalizarSemana(semFiltro);
+            ofertaFiltrada = ofertaFiltrada.filter(o => o.semana === semanaNorm);
+        }
+
+        // Para cada operador da oferta, insere usando o nome canônico como chave
+                // Criar um Set com os nomes normalizados já presentes no mapa (busca rápida)
+        const nomesExistentes = new Set();
+        for (let [key] of mapa) {
+            nomesExistentes.add(normalizarNome(key));
+        }
+
+        // Para cada operador da oferta, insere usando o nome canônico como chave
+        for (let d of ofertaFiltrada) {
+            const nomeCanonico = obterNomeCanonico(d.operador);
+            const nomeNorm = normalizarNome(nomeCanonico);
+            // Se não estiver no Set, faz a verificação mais pesada
+            if (!nomesExistentes.has(nomeNorm)) {
+                let jaExiste = false;
+                for (let [key] of mapa) {
+                    if (compararNomesProgressiva(nomeNorm, normalizarNome(key)) >= 0.8) {
+                        jaExiste = true;
+                        break;
+                    }
+                }
+                if (!jaExiste) {
+                    mapa.set(nomeCanonico, { det: 0, neu: 0, pro: 0, somaPostura: 0, countPostura: 0, login: "", qtdNotas: 0 });
+                    nomesExistentes.add(nomeNorm); // evita novas verificações para este nome
+                }
+            }
+        }
+    }
+
+    const ops=Array.from(mapa.entries()).sort((a,b)=>a[0].localeCompare(b[0]));
+    const operadorFiltrado = document.getElementById("filtroOperadorTNPS").value;
+    const isTodos = !operadorFiltrado || operadorFiltrado === "" || operadorFiltrado === "Todos";
+    const sem = document.getElementById("filtroSemanaTNPS").value;
+    const data = document.getElementById("filtroDataTNPS").value;
+
+    for(let[nome,{det,neu,pro,somaPostura,countPostura,login,qtdNotas}] of ops){
+        const totalNotasOp = det+neu+pro;
+        const npsOp = totalNotasOp>0 ? ((pro-det)/totalNotasOp)*100 : 0;
+        const mediaPosturaOp = countPostura>0 ? somaPostura/countPostura : 0;
+        const ofertaOp = obterTaxaOfertaOperador(nome, sem, data);
+        const taxaOfertaOp = ofertaOp.taxaOferta;
+        const outageOp = ofertaOp.taxaOutage;
+        const vtaResetOp = ofertaOp.taxaVTA;
+
+        const r=tb.insertRow();
+        const nomeCell=r.insertCell(0);
+        if(isTodos){
+            nomeCell.innerHTML=`<span class="nome-operador-clicavel">${nome}</span>`;
+            nomeCell.querySelector('span').addEventListener('click',(e)=>{
+                e.stopPropagation();
+                toggleDetalhamentoComentarios(nome);
+            });
+        } else {
+            nomeCell.textContent=nome;
+        }
+        r.insertCell(1).textContent=login||"-";
+        r.insertCell(2).textContent=qtdNotas;
+        r.insertCell(3).textContent=mediaPosturaOp.toFixed(1);
+        const cellNPS=r.insertCell(4);
+        cellNPS.textContent=npsOp.toFixed(1)+"%";
+        if(npsOp>0)cellNPS.style.backgroundColor="#e0f7e8";
+        else if(npsOp<0)cellNPS.style.backgroundColor="#ffe5e5";
+        else cellNPS.style.backgroundColor="#fff3cd";
+
+        const cellTaxa=r.insertCell(5);
+        cellTaxa.textContent=taxaOfertaOp!=null ? taxaOfertaOp.toFixed(1)+"%" : "-";
+        if(taxaOfertaOp!==null){
+            if(taxaOfertaOp>20)cellTaxa.style.backgroundColor="#e0f7e8";
+            else if(taxaOfertaOp>=10)cellTaxa.style.backgroundColor="#fff3cd";
+            else cellTaxa.style.backgroundColor="#ffe5e5";
+        }
+        const cellOutage=r.insertCell(6);
+        cellOutage.textContent=outageOp!=null ? outageOp.toFixed(1)+"%" : "-";
+        if(outageOp!==null){
+            if(outageOp<10)cellOutage.style.backgroundColor="#e0f7e8";
+            else if(outageOp<=20)cellOutage.style.backgroundColor="#fff3cd";
+            else cellOutage.style.backgroundColor="#ffe5e5";
+        }
+        const cellVTA=r.insertCell(7);
+        cellVTA.textContent=vtaResetOp!=null ? vtaResetOp.toFixed(1)+"%" : "-";
+        if(vtaResetOp!==null){
+            if(vtaResetOp>20)cellVTA.style.backgroundColor="#e0f7e8";
+            else if(vtaResetOp>=10)cellVTA.style.backgroundColor="#fff3cd";
+            else cellVTA.style.backgroundColor="#ffe5e5";
+        }
+    }
+}
+function exibirComentariosOperador(nomeOperador){ const comentarios = dadosTNPSFiltrados.filter(d => d.operador === nomeOperador); const container = document.getElementById("comentariosContainer"); const tbody = document.querySelector("#tabelaComentarios tbody"); if (!comentarios.length) { container.style.display = "none"; return; } tbody.innerHTML = ""; for(let d of comentarios){ const r = tbody.insertRow(); r.insertCell(0).textContent = d.semana||"-"; r.insertCell(1).textContent = d.data||"-"; r.insertCell(2).textContent = d.horaContato||"-"; r.insertCell(3).textContent = d.contrato||"-"; r.insertCell(4).textContent = (d.postura!==null && !isNaN(d.postura)) ? d.postura.toFixed(1) : "-"; r.insertCell(5).textContent = d.comentario||"-"; r.insertCell(6).textContent = (d.nota!=null)?d.nota:"-"; r.insertCell(7).textContent = d.grupo||"-"; } container.style.display = "block"; }
+function toggleDetalhamentoComentarios(nomeOperador){ const tbody=document.querySelector("#tabelaTNPS tbody"); const existingDetail=tbody.querySelector(`tr.detalhe-linha[data-operador="${nomeOperador}"]`); if(existingDetail){existingDetail.remove(); return;} tbody.querySelectorAll("tr.detalhe-linha").forEach(d=>d.remove()); const comentarios=dadosTNPSFiltrados.filter(d=>d.operador===nomeOperador); if(!comentarios.length)return; const rowBase=Array.from(tbody.querySelectorAll("tr:not(.detalhe-linha)")).find(r=>r.cells[0].textContent.trim()===nomeOperador); if(!rowBase)return; const detailRow=document.createElement("tr"); detailRow.className="detalhe-linha"; detailRow.setAttribute("data-operador",nomeOperador); const detailCell=document.createElement("td"); detailCell.colSpan=8; let html='<table class="tabela-detalhamento"><thead><tr><th>Semana</th><th>Data</th><th>Hora Contato</th><th>Contrato</th><th>Nota Postura</th><th>Comentário</th><th>Nota</th><th>Grupo</th></tr></thead><tbody>'; for(let d of comentarios){html+=`<tr><td>${d.semana||'-'}</td><td>${d.data||'-'}</td><td>${d.horaContato||'-'}</td><td>${d.contrato||'-'}</td><td>${d.postura?d.postura.toFixed(1):'-'}</td><td>${d.comentario||'-'}</td><td>${d.nota||'-'}</td><td>${d.grupo||'-'}</td></tr>`;} html+='</tbody></table>'; detailCell.innerHTML=html; detailRow.appendChild(detailCell); rowBase.after(detailRow);}
+
+// ==================== GRÁFICOS ====================
+function atualizarGraficoTNPS(){
+    const ctx = document.getElementById('graficoTNPS').getContext('2d');
+    const semSel = document.getElementById("filtroSemanaTNPS").value;
+    const g = document.getElementById("filtroGerenteTNPS").value,
+          c = document.getElementById("filtroCoordenadorTNPS").value,
+          s = document.getElementById("filtroSupervisorTNPS").value,
+          op = document.getElementById("filtroOperadorTNPS").value,
+          dataSel = document.getElementById("filtroDataTNPS").value;
+
+    // Mapa de NPS (apenas notas)
+    const npsMap = new Map();
+    if (semSel || dataSel) {
+        for (let d of dadosTNPSFiltrados) {
+            if ((semSel && d.semana !== semSel) || (dataSel && d.data !== dataSel)) continue;
+            const chave = d.data;
+            if (!npsMap.has(chave)) npsMap.set(chave, { det:0, neu:0, pro:0, total:0 });
+            const e = npsMap.get(chave);
+            const classe = obterClasseGrupo(d.grupo);
+            if (classe === "detrator") e.det++; else if (classe === "neutro") e.neu++; else if (classe === "promotor") e.pro++;
+            e.total++;
+        }
+    } else {
+        for (let d of dadosTNPSFiltrados) {
+            const chave = d.semana || "Outros";
+            if (!npsMap.has(chave)) npsMap.set(chave, { det:0, neu:0, pro:0, total:0 });
+            const e = npsMap.get(chave);
+            const classe = obterClasseGrupo(d.grupo);
+            if (classe === "detrator") e.det++; else if (classe === "neutro") e.neu++; else if (classe === "promotor") e.pro++;
+            e.total++;
+        }
+    }
+
+    // Coletar chaves de oferta usando os caches
+    const ofertaKeys = new Set();
+    const filtraOperador = (nomeOp) => {
+        if (g) { const ops = obterOperadoresPorGerente(g); if (!ops.includes(normalizarNome(nomeOp))) return false; }
+        if (c) { const ops = obterOperadoresPorCoordenador(c); if (!ops.includes(normalizarNome(nomeOp))) return false; }
+        if (s) { const ops = obterOperadoresPorSupervisor(s); if (!ops.includes(normalizarNome(nomeOp))) return false; }
+        if (op && op !== "Todos" && normalizarNome(nomeOp) !== normalizarNome(op)) return false;
+        return true;
+    };
+
+    if (semSel || dataSel) {
+        const dataKeys = dataSel ? [dataSel] : Array.from(cacheOfertaPorData.keys());
+        for (let dataKey of dataKeys) {
+            const dataMap = cacheOfertaPorData.get(dataKey);
+            if (!dataMap) continue;
+            for (let [opNome, val] of dataMap.entries()) {
+                if (val.chamadas === 0) continue;
+                if (!filtraOperador(opNome)) continue;
+                if (semSel && !dataSel) {
+                    // Verifica se a data pertence à semana consultando cacheOfertaAgregada
+                    const semanaNorm = normalizarSemana(semSel);
+                    for (let [chaveAg] of cacheOfertaAgregada.entries()) {
+                        const [opAg, dataAg, semanaAg] = chaveAg.split('|');
+                        if (dataAg === dataKey && semanaAg === semanaNorm && normalizarNome(opAg) === normalizarNome(opNome)) {
+                            ofertaKeys.add(dataKey);
+                            break;
+                        }
+                    }
+                } else {
+                    ofertaKeys.add(dataKey);
+                    break; // um operador já é suficiente para incluir a data
+                }
+            }
+        }
+    } else {
+        for (let [semanaKey, semMap] of cacheOfertaPorSemana.entries()) {
+            for (let [opNome, val] of semMap.entries()) {
+                if (val.chamadas === 0) continue;
+                if (!filtraOperador(opNome)) continue;
+                ofertaKeys.add(semanaKey);
+                break;
+            }
+        }
+    }
+
+    const allKeys = new Set([...npsMap.keys(), ...ofertaKeys]);
+    const sortedKeys = Array.from(allKeys).sort();
+    const labels = (semSel || dataSel) ? sortedKeys.map(d => d.split("/").slice(0,2).join("/")) : sortedKeys;
+
+    const npsData = sortedKeys.map(chave => {
+        const e = npsMap.get(chave);
+        return e ? (e.total > 0 ? ((e.pro - e.det) / e.total) * 100 : 0) : null;
+    });
+    const ofertaData = sortedKeys.map(chave => {
+        if (semSel || dataSel) {
+            return obterTaxaOfertaPeriodo(g, c, s, op, semSel, chave).taxaOferta;
+        } else {
+            return obterTaxaOfertaPeriodo(g, c, s, op, chave, "").taxaOferta;
+        }
+    });
+
+    const legendaDiv = document.getElementById("legendaTNPS");
+    const npsNotNull = npsData.filter(v => v !== null);
+    if (npsNotNull.length >= 2 && !semSel && !dataSel) {
+        const atual = npsNotNull[npsNotNull.length-1], anterior = npsNotNull[npsNotNull.length-2];
+        const dif = atual - anterior;
+        let cls, msg;
+        if (dif > 0) { cls="legenda-positiva"; msg=`📈 NPS aumentou +${dif.toFixed(1)}pp vs semana anterior`; }
+        else if (dif < 0) { cls="legenda-negativa"; msg=`📉 NPS caiu ${dif.toFixed(1)}pp vs semana anterior`; }
+        else { cls="legenda-neutra"; msg=`➡️ NPS estável vs semana anterior`; }
+        legendaDiv.className = `legenda-evolucao ${cls}`;
+        legendaDiv.textContent = msg;
+        legendaDiv.style.display = "block";
+    } else if (labels.length > 0 && (semSel || dataSel)) {
+        legendaDiv.className = "legenda-evolucao legenda-neutra";
+        legendaDiv.textContent = "📊 Dados da seleção";
+        legendaDiv.style.display = "block";
+    } else {
+        legendaDiv.style.display = "none";
+    }
+
+    const datasets = [
+        { label: 'NPS', data: npsData, backgroundColor: npsData.map(v => v===null?'transparent':(v>0?'#2ecc71':v<0?'#e74c3c':'#f39c12')), yAxisID: 'y', type: 'bar', order: 2 },
+        { label: 'Tx. Oferta', data: ofertaData, borderColor: '#8e44ad', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#8e44ad', borderDash: [5,3], type: 'line', tension: 0.2, yAxisID: 'y1', order: 1, spanGaps: false }
+    ];
+    const temOferta = ofertaData.some(v => v !== null);
+
+    if (!chartTNPS) {
+        chartTNPS = new Chart(ctx, {
+            type: 'bar',
+            data: { labels, datasets },
+            options: {
+                responsive: true, maintainAspectRatio: true,
+                plugins: { tooltip: { enabled: false }, legend: { display: false } },
+                scales: {
+                    y: { title: { display: true, text: 'NPS' }, position: 'left' },
+                    y1: { display: temOferta, title: { display: true, text: 'Tx. Oferta %' }, position: 'right', grid: { drawOnChartArea: false } }
+                }
+            }
+        });
+    } else {
+        chartTNPS.data.labels = labels;
+        chartTNPS.data.datasets = datasets;
+        chartTNPS.options.scales.y1.display = temOferta;
+        chartTNPS.update();
+    }
+}
+
+function atualizarGraficoPosturaTNPS(){
+    const ctx = document.getElementById('graficoPosturaTNPS').getContext('2d');
+    const semSel = document.getElementById("filtroSemanaTNPS").value;
+    const g = document.getElementById("filtroGerenteTNPS").value,
+          c = document.getElementById("filtroCoordenadorTNPS").value,
+          s = document.getElementById("filtroSupervisorTNPS").value,
+          op = document.getElementById("filtroOperadorTNPS").value,
+          dataSel = document.getElementById("filtroDataTNPS").value;
+
+    const posturaMap = new Map();
+    if (semSel || dataSel) {
+        for (let d of dadosTNPSFiltrados) {
+            if ((semSel && d.semana !== semSel) || (dataSel && d.data !== dataSel)) continue;
+            const chave = d.data;
+            if (!posturaMap.has(chave)) posturaMap.set(chave, { soma:0, count:0 });
+            const e = posturaMap.get(chave);
+            if (d.postura !== null && !isNaN(d.postura)) { e.soma += d.postura; e.count++; }
+        }
+    } else {
+        for (let d of dadosTNPSFiltrados) {
+            const chave = d.semana || "Outros";
+            if (!posturaMap.has(chave)) posturaMap.set(chave, { soma:0, count:0 });
+            const e = posturaMap.get(chave);
+            if (d.postura !== null && !isNaN(d.postura)) { e.soma += d.postura; e.count++; }
+        }
+    }
+
+    // Coleta de ofertaKeys (igual ao gráfico NPS)
+    const ofertaKeys = new Set();
+    const filtraOperador = (nomeOp) => {
+        if (g) { const ops = obterOperadoresPorGerente(g); if (!ops.includes(normalizarNome(nomeOp))) return false; }
+        if (c) { const ops = obterOperadoresPorCoordenador(c); if (!ops.includes(normalizarNome(nomeOp))) return false; }
+        if (s) { const ops = obterOperadoresPorSupervisor(s); if (!ops.includes(normalizarNome(nomeOp))) return false; }
+        if (op && op !== "Todos" && normalizarNome(nomeOp) !== normalizarNome(op)) return false;
+        return true;
+    };
+    if (semSel || dataSel) {
+        const dataKeys = dataSel ? [dataSel] : Array.from(cacheOfertaPorData.keys());
+        for (let dataKey of dataKeys) {
+            const dataMap = cacheOfertaPorData.get(dataKey);
+            if (!dataMap) continue;
+            for (let [opNome, val] of dataMap.entries()) {
+                if (val.chamadas === 0) continue;
+                if (!filtraOperador(opNome)) continue;
+                if (semSel && !dataSel) {
+                    const semanaNorm = normalizarSemana(semSel);
+                    for (let [chaveAg] of cacheOfertaAgregada.entries()) {
+                        const [opAg, dataAg, semanaAg] = chaveAg.split('|');
+                        if (dataAg === dataKey && semanaAg === semanaNorm && normalizarNome(opAg) === normalizarNome(opNome)) {
+                            ofertaKeys.add(dataKey);
+                            break;
+                        }
+                    }
+                } else {
+                    ofertaKeys.add(dataKey);
+                    break;
+                }
+            }
+        }
+    } else {
+        for (let [semanaKey, semMap] of cacheOfertaPorSemana.entries()) {
+            for (let [opNome, val] of semMap.entries()) {
+                if (val.chamadas === 0) continue;
+                if (!filtraOperador(opNome)) continue;
+                ofertaKeys.add(semanaKey);
+                break;
+            }
+        }
+    }
+
+    const allKeys = new Set([...posturaMap.keys(), ...ofertaKeys]);
+    const sortedKeys = Array.from(allKeys).sort();
+    const labels = (semSel || dataSel) ? sortedKeys.map(d => d.split("/").slice(0,2).join("/")) : sortedKeys;
+
+    const posturaData = sortedKeys.map(chave => {
+        const e = posturaMap.get(chave);
+        return e && e.count > 0 ? e.soma / e.count : null;
+    });
+    const ofertaData = sortedKeys.map(chave => {
+        if (semSel || dataSel) {
+            return obterTaxaOfertaPeriodo(g, c, s, op, semSel, chave).taxaOferta;
+        } else {
+            return obterTaxaOfertaPeriodo(g, c, s, op, chave, "").taxaOferta;
+        }
+    });
+
+    const legendaDiv = document.getElementById("legendaPosturaTNPS");
+    const postNotNull = posturaData.filter(v => v !== null);
+    if (postNotNull.length >= 2 && !semSel && !dataSel) {
+        const atual = postNotNull[postNotNull.length-1], anterior = postNotNull[postNotNull.length-2];
+        const dif = atual - anterior;
+        let cls, msg;
+        if (dif > 0.05) { cls="legenda-positiva"; msg=`📈 Postura aumentou +${dif.toFixed(2)} vs semana anterior`; }
+        else if (dif < -0.05) { cls="legenda-negativa"; msg=`📉 Postura caiu ${dif.toFixed(2)} vs semana anterior`; }
+        else { cls="legenda-neutra"; msg=`➡️ Postura estável vs semana anterior`; }
+        legendaDiv.className = `legenda-evolucao ${cls}`;
+        legendaDiv.textContent = msg;
+        legendaDiv.style.display = "block";
+    } else if (labels.length > 0 && (semSel || dataSel)) {
+        legendaDiv.className = "legenda-evolucao legenda-neutra";
+        legendaDiv.textContent = "📊 Dados da seleção";
+        legendaDiv.style.display = "block";
+    } else {
+        legendaDiv.style.display = "none";
+    }
+
+    const datasets = [
+        { label: 'Nota Postura', data: posturaData, backgroundColor: '#3498db', yAxisID: 'y', type: 'bar', order: 2 },
+        { label: 'Tx. Oferta', data: ofertaData, borderColor: '#8e44ad', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#8e44ad', borderDash: [5,3], type: 'line', tension: 0.2, yAxisID: 'y1', order: 1, spanGaps: false }
+    ];
+    const temOferta = ofertaData.some(v => v !== null);
+
+    if (!chartPosturaTNPS) {
+        chartPosturaTNPS = new Chart(ctx, {
+            type: 'bar',
+            data: { labels, datasets },
+            options: {
+                responsive: true, maintainAspectRatio: true,
+                plugins: { tooltip: { enabled: false }, legend: { position: 'bottom', labels: { font: { size: 12 } } } },
+                scales: {
+                    y: { title: { display: true, text: 'Nota' }, position: 'left', min: 0, max: 5 },
+                    y1: { display: temOferta, title: { display: true, text: 'Tx. Oferta %' }, position: 'right', grid: { drawOnChartArea: false } }
+                }
+            }
+        });
+    } else {
+        chartPosturaTNPS.data.labels = labels;
+        chartPosturaTNPS.data.datasets = datasets;
+        chartPosturaTNPS.options.scales.y1.display = temOferta;
+        chartPosturaTNPS.update();
+    }
+}
+function atualizarInsightSegmentosTNPS(){const cont=document.getElementById("insightSegmentosTNPSContainer"); const container=document.getElementById("insightsSegmentosTNPS"); const coordSelecionado=document.getElementById("filtroCoordenadorTNPS").value; if(!dadosTNPSFiltrados.length){cont.style.display="none"; return;} const segmentosPermitidos=["NET_TECNICO","NET_TECNICO_ESPECIALIZADO"]; let dadosFiltrados=dadosTNPSFiltrados; if(coordSelecionado){dadosFiltrados=dadosTNPSFiltrados.filter(d=>d.coordenador===coordSelecionado);} const comSegmento=dadosFiltrados.filter(d=>d.segmento&&segmentosPermitidos.includes(d.segmento.toUpperCase().trim())); if(comSegmento.length===0){cont.style.display="none"; return;} const mapa=new Map(); for(let d of comSegmento){const seg=d.segmento.toUpperCase().trim(); const sup=d.supervisor||"Sem supervisor"; if(!mapa.has(seg))mapa.set(seg,new Map()); const supMap=mapa.get(seg); if(!supMap.has(sup))supMap.set(sup,{det:0,neu:0,pro:0,total:0,operadores:new Set()}); const e=supMap.get(sup); const c=obterClasseGrupo(d.grupo); if(c==="detrator")e.det++; else if(c==="neutro")e.neu++; else if(c==="promotor")e.pro++; e.total++; e.operadores.add(d.operador);} let html='<div class="insight-segmentos-wrapper">'; const numSegmentos=mapa.size; for(let[seg,supMap]of mapa){const supsArr=Array.from(supMap.entries()).map(([sup,{det,neu,pro,total,operadores}])=>{const nps=total>0?((pro-det)/total)*100:0; let somaTaxa=0,countTaxa=0; for(let op of operadores){const tx=obterTaxaOfertaOperador(op, document.getElementById("filtroSemanaTNPS").value, document.getElementById("filtroDataTNPS").value); if(tx.taxaOferta!==null){somaTaxa+=tx.taxaOferta; countTaxa++;}} const txOferta=countTaxa>0?Math.round((somaTaxa/countTaxa)*100)/100:null; return{sup,det,neu,pro,total,nps,txOferta};}).sort((a,b)=>b.nps-a.nps); let totalDet=0,totalNeu=0,totalPro=0,totalGeral=0; for(let s of supsArr){totalDet+=s.det; totalNeu+=s.neu; totalPro+=s.pro; totalGeral+=s.total;} const npsSegmento=totalGeral>0?((totalPro-totalDet)/totalGeral)*100:0; const classeCard=numSegmentos===1?"insight-segmento-card unicos":"insight-segmento-card"; html+=`<div class="${classeCard}"><h4>${seg}</h4><table class="tabela-ausentes"><thead><tr><th>Supervisor</th><th>Total</th><th>NPS</th><th>Tx.Oferta</th></tr></thead><tbody>`; for(let s of supsArr){html+=`<tr><td>${s.sup}</td><td>${s.total}</td><td style="color:${s.nps>0?'#2ecc71':s.nps<0?'#e74c3c':'#f39c12'};font-weight:600;">${s.nps.toFixed(1)}%</td><td style="font-weight:600;">${s.txOferta!=null?s.txOferta.toFixed(1)+"%":"-"}</td></tr>`;} html+=`</tbody></table><div class="segmento-total"><span>📋 Total Avaliações: ${totalGeral}</span><span>📊 NPS do Segmento: <span style="color:${npsSegmento>0?'#2ecc71':npsSegmento<0?'#e74c3c':'#f39c12'}">${npsSegmento.toFixed(1)}%</span></span></div></div>`;} html+='</div>'; container.innerHTML=html; cont.style.display="block";}
+function atualizarProjecaoTNPS(){const cont=document.getElementById("projecaoTNPSContainer"); const op=document.getElementById("filtroOperadorTNPS").value; if(!op||!dadosTNPSFiltrados.length){cont.style.display="none"; return;} let det=0,neu=0,pro=0; for(let d of dadosTNPSFiltrados){const c=obterClasseGrupo(d.grupo); if(c==="detrator")det++; else if(c==="neutro")neu++; else if(c==="promotor")pro++;} const total=det+neu+pro; if(!total){cont.style.display="none"; return;} cont.style.display="block"; const npsAtual=total>0?((pro-det)/total)*100:0; if(npsAtual>0){document.getElementById("projecaoTNPSConteudo").innerHTML=`<p>✅ NPS positivo (${npsAtual.toFixed(1)}%).</p>`; return;} const faltam=det-pro+1; const novoNPS=((pro+faltam-det)/(total+faltam))*100; document.getElementById("projecaoTNPSConteudo").innerHTML=`<p>📊 NPS atual: ${npsAtual.toFixed(1)}%</p><p>🎯 Faltam <strong>${faltam} promotor(es)</strong> para NPS > 0%.</p><p>📈 NPS projetado: <strong>${novoNPS.toFixed(1)}%</strong></p>`;}
+
+// ==================== PRODUTIVIDADE ====================
+function atualizarProd(){ const sel=document.getElementById("selecionarOperadorPrincipal").value; const ops=dadosOperadoresMedia; if(!ops.length)return; const coord=document.getElementById("filtroCoordenadorProdQual").value,sup=document.getElementById("filtroSupervisorProdQual").value; let opsF=ops; if(coord||sup){const mapaOp=mapaHierarquia; opsF=ops.filter(o=>{const ch=normalizarNome(o.nome); const h=mapaOp.get(ch); if(coord&&(!h||h.coordenador!==coord))return false; if(sup&&(!h||h.supervisor!==sup))return false; return true;});} let l=0,nr=0,desc=0,lanche=0,part=0; if(dataFiltroSelecionada){const dp=getDadosProdutoPorData(sel,dataFiltroSelecionada); if(!dp){document.getElementById("metricasProdutividade").innerHTML='<div class="sem-dados">Sem dados para esta data</div>'; limparGraficosProd(); return;} l=dp.logadoMedia; nr=dp.nr17Media; desc=dp.descMedia||0; lanche=dp.lancheMedia||0; part=dp.partMedia||0;} else if(semanaFiltroSelecionada){let seriesSemana; if(sel==="TODOS"){const todasSeries=getSerieProdConsolidadaFiltrada(coord,sup); seriesSemana=filtrarSeriesPorSemana(todasSeries,semanaFiltroSelecionada);}else{const seriesOp=dadosEvolucaoProd.get(sel)||[]; seriesSemana=seriesOp.filter(p=>p.semana===semanaFiltroSelecionada);} if(!seriesSemana.length){document.getElementById("metricasProdutividade").innerHTML='<div class="sem-dados">Sem dados para esta semana</div>'; limparGraficosProd(); return;} const metricas=calcularMetricasSemana(seriesSemana); l=metricas.logado; nr=metricas.nr17; desc=metricas.desc; lanche=metricas.lanche; part=metricas.part;} else{if(sel==="TODOS"){if(!opsF.length)return; l=opsF.reduce((a,o)=>a+o.logadoMedia,0)/opsF.length; nr=opsF.reduce((a,o)=>a+o.nr17Media,0)/opsF.length; desc=opsF.reduce((a,o)=>a+o.descMedia,0)/opsF.length; lanche=opsF.reduce((a,o)=>a+o.lancheMedia,0)/opsF.length; part=opsF.reduce((a,o)=>a+o.partMedia,0)/opsF.length;}else{const o=ops.find(x=>x.nome===sel); if(!o)return; l=o.logadoMedia; nr=o.nr17Media; desc=o.descMedia; lanche=o.lancheMedia; part=o.partMedia;}} const prod = l - nr;
+const ps = obterPlanejadoReferenciaParaGrupo(sel);
+const ms = (sel && sel !== "TODOS") ? obterMetaProdutivo(sel) : Math.max(0, ps - 40*60);
+const pl = ps > 0 ? (l / ps) * 100 : 0;
+const pp = ms > 0 ? (prod / ms) * 100 : 0; const seriesContagem=obterSeriesParaContagem(sel,coord,sup); const diasLogado=contarDiasNaoBatidos(seriesContagem,'logado',ps,0,0,0,0); const diasNR17=contarDiasNaoBatidos(seriesContagem,'nr17',0,0,0,0,0); const pctNR17=META_NR17>0?(META_NR17/nr)*100:0; const classeNR17Card=pctNR17>=95.25?'faixa-verde':(pctNR17>=88.90?'faixa-amarelo':'faixa-vermelho'); document.getElementById("metricasProdutividade").innerHTML=`<div class="metric-card ${pl>=PERC_LOG_VERDE?'faixa-verde':(pl>=PERC_LOG_AMARELO?'faixa-amarelo':'faixa-vermelho')}"><div class="metric-label">⏱️ Tempo Logado</div><div class="metric-value">${fmtSeg(l)}</div><div class="meta-percentual">${pl.toFixed(1)}%</div><div class="meta-referencia">(Meta: ${fmtSeg(ps)})</div></div><div class="metric-card ${pp>PERC_PROD_VERDE?'faixa-verde':(pp>=PERC_PROD_AMARELO?'faixa-amarelo':'faixa-vermelho')}"><div class="metric-label">🚀 Tempo Produtivo</div><div class="metric-value">${fmtSeg(prod)}</div><div class="meta-percentual">${pp.toFixed(1)}%</div><div class="meta-referencia">(Meta: ${fmtSeg(ms)})</div></div><div class="metric-card"><div class="metric-label">☕ Pausa Descanso</div><div class="metric-value">${fmtSeg(desc)}</div></div><div class="metric-card"><div class="metric-label">🍽️ Pausa Lanche</div><div class="metric-value">${fmtSeg(lanche)}</div></div><div class="metric-card"><div class="metric-label">📱 Pausa Particular</div><div class="metric-value">${fmtSeg(part)}</div></div><div class="metric-card ${classeNR17Card}"><div class="metric-label">⚠️ Total Pausas (NR17)</div><div class="metric-value">${fmtSeg(nr)}</div></div>`; document.getElementById("diasNaoBatidosProd").innerHTML=`⚠️ Dias não batidos: Tempo Logado ${diasLogado.dias}/${diasLogado.total} | Pausa NR17 ${diasNR17.dias}/${diasNR17.total}`; document.getElementById("diasNaoBatidosProd").style.display="block"; document.getElementById("diasBatidosProd").innerHTML=`✅ Dias batidos: Tempo Logado ${diasLogado.total-diasLogado.dias}/${diasLogado.total} | Pausa NR17 ${diasNR17.total-diasNR17.dias}/${diasNR17.total}`; document.getElementById("diasBatidosProd").style.display="block"; atualizarEvolProd(); const opsFPeriodo = []; for (let o of opsF) { const metricaPeriodo = getMetricasOperadorPeriodo(o.nome, dataFiltroSelecionada, semanaFiltroSelecionada); if (metricaPeriodo) { opsFPeriodo.push({ nome: o.nome, ...metricaPeriodo }); } else if (!dataFiltroSelecionada && !semanaFiltroSelecionada) { opsFPeriodo.push({ nome: o.nome, logadoMedia: o.logadoMedia, nr17Media: o.nr17Media, descMedia: o.descMedia, lancheMedia: o.lancheMedia, partMedia: o.partMedia }); } } atualizarTabelaProdutividade(opsFPeriodo.length ? opsFPeriodo : opsF);}
+function getDadosProdutoPorData(n,dt){const coord=document.getElementById("filtroCoordenadorProdQual").value,sup=document.getElementById("filtroSupervisorProdQual").value; const mapaOp=mapaHierarquia; const filtroOp=(nomeOp)=>{if(!coord&&!sup)return true; const ch=normalizarNome(nomeOp),h=mapaOp.get(ch); if(coord&&(!h||h.coordenador!==coord))return false; if(sup&&(!h||h.supervisor!==sup))return false; return true;}; if(n==="TODOS"){const ops=dadosOperadoresMedia; let sl=0,sn=0,sd=0,slan=0,sp=0,c=0; for(let o of ops){if(!filtroOp(o.nome))continue; const s=dadosEvolucaoProd.get(o.nome); if(s){const p=s.find(x=>x.data===dt); if(p){sl+=p.logado; sn+=p.nr17; sd+=p.desc; slan+=p.lanche; sp+=p.part; c++;}}} if(c===0)return null; return{logadoMedia:sl/c,nr17Media:sn/c,descMedia:sd/c,lancheMedia:slan/c,partMedia:sp/c};}else{const s=dadosEvolucaoProd.get(n); if(!s)return null; const p=s.find(x=>x.data===dt); if(!p)return null; return{logadoMedia:p.logado,nr17Media:p.nr17,descMedia:p.desc,lancheMedia:p.lanche,partMedia:p.part};}}
+function getMetricasOperadorPeriodo(nome, dataSel, semanaSel) { const series = dadosEvolucaoProd.get(nome); if (!series || !series.length) return null; let filtradas = series; if (dataSel) { filtradas = series.filter(p => p.data === dataSel); } else if (semanaSel) { filtradas = series.filter(p => p.semana === semanaSel); } if (!filtradas.length) return null; const count = filtradas.length; const logado = filtradas.reduce((a,b)=>a+b.logado,0)/count; const nr17 = filtradas.reduce((a,b)=>a+b.nr17,0)/count; const desc = filtradas.reduce((a,b)=>a+(b.desc||0),0)/count; const lanche = filtradas.reduce((a,b)=>a+(b.lanche||0),0)/count; const part = filtradas.reduce((a,b)=>a+(b.part||0),0)/count; return { logadoMedia: logado, nr17Media: nr17, descMedia: desc, lancheMedia: lanche, partMedia: part };}
+function obterPlanejadoReferenciaParaGrupo(nomeOperadorSelecionado) {
+    if (nomeOperadorSelecionado && nomeOperadorSelecionado !== "TODOS") {
+        return obterPlanejadoReferencia(nomeOperadorSelecionado);
+    }
+
+    const coord = document.getElementById("filtroCoordenadorProdQual").value;
+    const sup   = document.getElementById("filtroSupervisorProdQual").value;
+
+    // 1. Prioridade: usar cache do HOMINUM (lista completa da equipe)
+    let listaOperadores = [];
+    if (sup) {
+        listaOperadores = obterOperadoresPorSupervisor(sup);
+    } else if (coord) {
+        listaOperadores = obterOperadoresPorCoordenador(coord);
+    }
+
+    // 2. Se não houver filtro, usa operadores do D0 (se disponível)
+    if (listaOperadores.length === 0 && dadosD0 && dadosD0.length > 0) {
+        listaOperadores = [...new Set(dadosD0.map(d => d.operador))];
+    }
+
+    // 3. Último recurso: operadores da produtividade
+    if (listaOperadores.length === 0 && dadosOperadoresMedia && dadosOperadoresMedia.length > 0) {
+        listaOperadores = dadosOperadoresMedia.map(o => o.nome);
+    }
+
+    if (listaOperadores.length === 0) return META_PRODUTIVO_SEG;
+
+    let soma = 0, count = 0;
+    for (let opNome of listaOperadores) {
+        const planejado = obterPlanejadoReferencia(opNome);
+        // Considera apenas planejados entre 1h e 6h20 (380 min) para evitar fallbacks e outliers
+        if (planejado > 3600 && planejado <= 380 * 60) {
+            soma += planejado;
+            count++;
+        }
+    }
+
+    // Se nenhum operador com escala válida, usa o fallback geral
+    if (count === 0) {
+        for (let opNome of listaOperadores) {
+            const planejado = obterPlanejadoReferencia(opNome);
+            if (planejado > 0) {
+                soma += planejado;
+                count++;
+            }
+        }
+    }
+
+    return count > 0 ? Math.round(soma / count) : META_PRODUTIVO_SEG;
+}
+function atualizarTabelaProdutividade(opsF){const card=document.getElementById("tabelaProdutividadeCard"),tbody=document.querySelector("#tabelaProdutividade tbody"); if(!opsF.length){card.style.display="none";return;} card.style.display="block"; tbody.innerHTML=""; const thead = document.querySelector("#tabelaProdutividade thead tr"); if (thead) for (let i=0;i<thead.children.length;i++) thead.children[i].onclick = function(){ ordenarTabelaProdutividade(i); }; for(let o of opsF){const matricula=obterMatriculaPorNome(o.nome),ps=obterPlanejadoReferencia(o.nome); const percLog=ps>0?(o.logadoMedia/ps)*100:0; const metaProdutiva=obterMetaProdutivo(o.nome); const percProd=metaProdutiva>0?((o.logadoMedia-o.nr17Media)/metaProdutiva)*100:0; let classeLog='',classeProd=''; if(percLog>=PERC_LOG_VERDE)classeLog='linha-verde';else if(percLog>=PERC_LOG_AMARELO)classeLog='linha-amarelo';else classeLog='linha-vermelho'; if(percProd>PERC_PROD_VERDE)classeProd='linha-verde';else if(percProd>=PERC_PROD_AMARELO)classeProd='linha-amarelo';else classeProd='linha-vermelho'; const tr=tbody.insertRow(); const nomeCell=tr.insertCell(0); nomeCell.innerHTML=`<span class="nome-operador-clicavel">${o.nome}</span>`; nomeCell.querySelector('span').addEventListener('click',(e)=>{ e.stopPropagation(); toggleDetalhamentoOperadorProd(o.nome); }); tr.insertCell(1).textContent=matricula; const cellLog=tr.insertCell(2);cellLog.textContent=fmtSeg(o.logadoMedia);cellLog.className=classeLog; const cellProd=tr.insertCell(3);cellProd.textContent=fmtSeg(o.logadoMedia-o.nr17Media);cellProd.className=classeProd; const cellDesc=tr.insertCell(4);cellDesc.textContent=fmtSeg(o.descMedia);cellDesc.className=obterClassePausa('descanso',o.descMedia); const cellLan=tr.insertCell(5);cellLan.textContent=fmtSeg(o.lancheMedia);cellLan.className=obterClassePausa('lanche',o.lancheMedia); const cellPart=tr.insertCell(6);cellPart.textContent=fmtSeg(o.partMedia);cellPart.className=obterClassePausa('particular',o.partMedia); const cellNR17=tr.insertCell(7);cellNR17.textContent=fmtSeg(o.nr17Media);cellNR17.className=obterClassePausa('nr17',o.nr17Media);}}
+function toggleDetalhamentoOperadorProd(nomeOperador){const tbody=document.querySelector("#tabelaProdutividade tbody"); const existingDetail=tbody.querySelector(`tr.detalhe-linha[data-operador="${nomeOperador}"]`); if(existingDetail){existingDetail.remove(); return;} tbody.querySelectorAll("tr.detalhe-linha").forEach(d=>d.remove()); const seriesDiaria=dadosEvolucaoProd.get(nomeOperador); if(!seriesDiaria||seriesDiaria.length===0)return; const rowBase=Array.from(tbody.querySelectorAll("tr:not(.detalhe-linha)")).find(r=>r.cells[0].textContent.trim()===nomeOperador); if(!rowBase)return; const detailRow=document.createElement("tr"); detailRow.className="detalhe-linha"; detailRow.setAttribute("data-operador",nomeOperador); const detailCell=document.createElement("td"); detailCell.colSpan=8; let html='<table class="tabela-detalhamento"><thead><tr><th>Data</th><th>Semana</th><th>Tempo Logado</th><th>Tempo Produtivo</th><th>Pausa Descanso</th><th>Pausa Lanche</th><th>Pausa Particular</th><th>Pausa NR17</th></tr></thead><tbody>'; seriesDiaria.sort((a,b)=>a.data.localeCompare(b.data)); for(let d of seriesDiaria){const dataFormatada=d.data.split("-").reverse().join("/"); const prod=d.logado-d.nr17; const psInd=obterPlanejadoReferencia(nomeOperador); const msInd=obterMetaProdutivo(nomeOperador); const percLog=psInd>0?(d.logado/psInd)*100:0; const percProd=msInd>0?(prod/msInd)*100:0; let classeLog='',classeProd=''; if(percLog>=PERC_LOG_VERDE)classeLog='linha-verde'; else if(percLog>=PERC_LOG_AMARELO)classeLog='linha-amarelo'; else classeLog='linha-vermelho'; if(percProd>PERC_PROD_VERDE)classeProd='linha-verde'; else if(percProd>=PERC_PROD_AMARELO)classeProd='linha-amarelo'; else classeProd='linha-vermelho'; html+=`<tr><td>${dataFormatada}</td><td>${d.semana||'-'}</td><td class="${classeLog}">${fmtSeg(d.logado)}</td><td class="${classeProd}">${fmtSeg(prod)}</td><td class="${obterClassePausa('descanso',d.desc)}">${fmtSeg(d.desc)}</td><td class="${obterClassePausa('lanche',d.lanche)}">${fmtSeg(d.lanche)}</td><td class="${obterClassePausa('particular',d.part)}">${fmtSeg(d.part)}</td><td class="${obterClassePausa('nr17',d.nr17)}">${fmtSeg(d.nr17)}</td></tr>`;} html+='</tbody></table>'; detailCell.innerHTML=html; detailRow.appendChild(detailCell); rowBase.after(detailRow);}
+
+// ==================== QUALIDADE ====================
+function atualizarQual(){ const sel=document.getElementById("selecionarOperadorPrincipal").value; let r60=0,r72=0,tmo=0,ta=0,tr60=0,tr72=0,transfer=0; const coord=document.getElementById("filtroCoordenadorProdQual").value,sup=document.getElementById("filtroSupervisorProdQual").value; let qf=dadosQualidadeGlobal; if(coord||sup){const mapaOp=mapaHierarquia; qf=dadosQualidadeGlobal.filter(o=>{const ch=normalizarNome(o.nome); const h=mapaOp.get(ch); if(coord&&(!h||h.coordenador!==coord))return false; if(sup&&(!h||h.supervisor!==sup))return false; return true;});} const seriesQualContagem=obterSeriesQualParaContagem(sel,coord,sup); const diasRech60=contarDiasNaoBatidosQual(seriesQualContagem,'rech60'); const diasRech72=contarDiasNaoBatidosQual(seriesQualContagem,'rech72'); const diasTMO=contarDiasNaoBatidosQual(seriesQualContagem,'tmo'); if(dataFiltroSelecionada){const dq=getDadosQualidadePorData(sel,dataFiltroSelecionada); if(!dq){document.getElementById("qualidadeCardsContainer").innerHTML='<div class="sem-dados">Sem dados</div>'; limparGraficosQual(); return;} r60=dq.rech60Media; r72=dq.rech72Media; tmo=dq.tmoMedia; ta=dq.totAtend; tr60=dq.totRech60; tr72=dq.totRech72; transfer=dq.transferMedia||0;} else if(semanaFiltroSelecionada){let seriesSemana; if(sel==="TODOS"){seriesSemana=getSerieQualConsolidadaFiltrada(coord,sup); seriesSemana=filtrarSeriesPorSemana(seriesSemana,semanaFiltroSelecionada);}else{const seriesOp=dadosEvolucaoQual.get(sel)||[]; seriesSemana=seriesOp.filter(p=>p.semana===semanaFiltroSelecionada);} if(!seriesSemana.length){document.getElementById("qualidadeCardsContainer").innerHTML='<div class="sem-dados">Sem dados para esta semana</div>'; limparGraficosQual(); return;} const metricas=calcularMetricasQualSemana(seriesSemana); r60=metricas.rech60; r72=metricas.rech72; tmo=metricas.tmo; ta=seriesSemana.reduce((a,b)=>a+(b.atendidas||0),0); tr60=seriesSemana.reduce((a,b)=>a+(b.rech60Abs||0),0); tr72=seriesSemana.reduce((a,b)=>a+(b.rech72Abs||0),0); transfer=metricas.transfer||0;} else{if(sel==="TODOS"){if(qf.length){r60=qf.reduce((a,o)=>a+o.rech60Media,0)/qf.length; r72=qf.reduce((a,o)=>a+o.rech72Media,0)/qf.length; tmo=qf.reduce((a,o)=>a+o.tmoMedia,0)/qf.length; transfer=qf.reduce((a,o)=>a+(o.transferMedia||0),0)/qf.length;} let filtroTotais=dadosQualidadeTotais; if(coord||sup){const mapaOp=mapaHierarquia; filtroTotais=dadosQualidadeTotais.filter(o=>{const h=mapaOp.get(normalizarNome(o.nome)); if(coord&&(!h||h.coordenador!==coord))return false; if(sup&&(!h||h.supervisor!==sup))return false; return true;});} filtroTotais.forEach(o=>{ta+=o.totAtend; tr60+=o.totRech60; tr72+=o.totRech72;});}else{const o=dadosQualidadeGlobal.find(x=>x.nome===sel); if(o){r60=o.rech60Media; r72=o.rech72Media; tmo=o.tmoMedia; transfer=o.transferMedia||0;} const ot=dadosQualidadeTotais.find(x=>x.nome===sel); if(ot){ta=ot.totAtend; tr60=ot.totRech60; tr72=ot.totRech72;}}} const classeRech60 = (r60 != null && !isNaN(r60)) ? (r60 <= META_RECH60_VERDE ? 'faixa-verde' : (r60 <= META_RECH60_AMARELO ? 'faixa-amarelo' : 'faixa-vermelho')) : ''; const classeRech72 = (r72 != null && !isNaN(r72)) ? (r72 <= META_RECH72_VERDE ? 'faixa-verde' : (r72 <= META_RECH72_AMARELO ? 'faixa-amarelo' : 'faixa-vermelho')) : ''; const classeTMO = (tmo != null && !isNaN(tmo)) ? (tmo <= META_TMO_VERDE ? 'faixa-verde' : (tmo <= META_TMO_AMARELO ? 'faixa-amarelo' : 'faixa-vermelho')) : ''; const classeTransfer = (transfer != null && !isNaN(transfer)) ? (transfer <= META_TRANSF_VERDE ? 'faixa-verde' : (transfer <= META_TRANSF_AMARELO ? 'faixa-amarelo' : 'faixa-vermelho')) : ''; document.getElementById("qualidadeCardsContainer").innerHTML=`<div class="qualidade-card-item"><div class="card-label">📞 Total Atendidas</div><div class="card-value">${ta}</div></div><div class="qualidade-card-item"><div class="card-label">🔄 Rech 60</div><div class="card-value">${tr60}</div></div><div class="qualidade-card-item"><div class="card-label">🔄 Rech 72h</div><div class="card-value">${tr72}</div></div><div class="qualidade-card-item ${classeRech60}"><div class="card-label">📞 Rech 60%</div><div class="card-value">${fmtDec(r60)}%</div></div><div class="qualidade-card-item ${classeRech72}"><div class="card-label">📞 Rech 72h%</div><div class="card-value">${fmtDec(r72)}%</div></div><div class="qualidade-card-item ${classeTMO}"><div class="card-label">⏱️ TMO (s)</div><div class="card-value">${Math.round(tmo)} s</div></div><div class="qualidade-card-item ${classeTransfer}"><div class="card-label">🔁 Transferências %</div><div class="card-value">${fmtDec(transfer)}%</div></div>`; document.getElementById("diasNaoBatidosQual").innerHTML=`⚠️ Dias não batidos: Rech 60 ${diasRech60.dias}/${diasRech60.total} | Rech 72 ${diasRech72.dias}/${diasRech72.total} | TMO ${diasTMO.dias}/${diasTMO.total}`; document.getElementById("diasNaoBatidosQual").style.display="block"; document.getElementById("diasBatidosQual").innerHTML=`✅ Dias batidos: Rech 60 ${diasRech60.total-diasRech60.dias}/${diasRech60.total} | Rech 72 ${diasRech72.total-diasRech72.dias}/${diasRech72.total} | TMO ${diasTMO.total-diasTMO.dias}/${diasTMO.total}`; document.getElementById("diasBatidosQual").style.display="block"; atualizarEvolQual(); const opsQualFiltradas = []; for (let o of qf) { const metrica = getMetricasQualOperadorPeriodo(o.nome, dataFiltroSelecionada, semanaFiltroSelecionada); if (metrica) opsQualFiltradas.push(metrica); else if (!dataFiltroSelecionada && !semanaFiltroSelecionada) opsQualFiltradas.push(o); } atualizarTabelaQualidade(opsQualFiltradas.length ? opsQualFiltradas : qf);}
+function getDadosQualidadePorData(n,dt){const coord=document.getElementById("filtroCoordenadorProdQual").value,sup=document.getElementById("filtroSupervisorProdQual").value; const mapaOp=mapaHierarquia; const filtroOp=(nomeOp)=>{if(!coord&&!sup)return true; const ch=normalizarNome(nomeOp),h=mapaOp.get(ch); if(coord&&(!h||h.coordenador!==coord))return false; if(sup&&(!h||h.supervisor!==sup))return false; return true;}; if(n==="TODOS"){const ops=dadosQualidadeGlobal; let sr60=0,sr72=0,st=0,sa=0,sr60abs=0,sr72abs=0,strans=0,c=0,ct=0; for(let o of ops){if(!filtroOp(o.nome))continue; const s=dadosEvolucaoQual.get(o.nome); if(s){const p=s.find(x=>x.data===dt); if(p){sr60+=p.rech60; sr72+=p.rech72; st+=p.tmo; sa+=(p.atendidas||0); sr60abs+=(p.rech60Abs||0); sr72abs+=(p.rech72Abs||0); if(p.transfer!==undefined){strans+=p.transfer; ct++;} c++;}}} if(c===0)return null; return{rech60Media:sr60/c,rech72Media:sr72/c,tmoMedia:st/c,totAtend:sa,totRech60:sr60abs,totRech72:sr72abs,transferMedia:ct>0?strans/ct:0};}else{const s=dadosEvolucaoQual.get(n); if(!s)return null; const p=s.find(x=>x.data===dt); if(!p)return null; return{rech60Media:p.rech60,rech72Media:p.rech72,tmoMedia:p.tmo,totAtend:p.atendidas||0,totRech60:p.rech60Abs||0,totRech72:p.rech72Abs||0,transferMedia:p.transfer||0};}}
+function getMetricasQualOperadorPeriodo(nome, dataSel, semanaSel) { const series = dadosEvolucaoQual.get(nome); if (!series || !series.length) return null; let filtradas = series; if (dataSel) { filtradas = series.filter(p => p.data === dataSel); } else if (semanaSel) { filtradas = series.filter(p => p.semana === semanaSel); } if (!filtradas.length) return null; const count = filtradas.length; const totalAtend = filtradas.reduce((a,b)=>a+(b.atendidas||0),0); const totalRech60 = filtradas.reduce((a,b)=>a+(b.rech60Abs||0),0); const totalRech72 = filtradas.reduce((a,b)=>a+(b.rech72Abs||0),0); const rech60Pct = totalAtend>0 ? (totalRech60/totalAtend)*100 : 0; const rech72Pct = totalAtend>0 ? (totalRech72/totalAtend)*100 : 0; const tmo = count>0 ? filtradas.reduce((a,b)=>a+(b.tmo||0),0)/count : 0; const transfer = count>0 ? filtradas.reduce((a,b)=>a+(b.transfer||0),0)/count : 0; return { nome, matricula: obterMatriculaPorNome(nome), totAtend: totalAtend, totRech60: totalRech60, totRech72: totalRech72, rech60Media: rech60Pct, rech72Media: rech72Pct, tmoMedia: tmo, transferMedia: transfer };}
+function atualizarTabelaQualidade(opsQ){const card=document.getElementById("tabelaQualidadeCard"),tbody=document.querySelector("#tabelaQualidade tbody"); if(!opsQ.length){card.style.display="none";return;} card.style.display="block"; tbody.innerHTML=""; const thead = document.querySelector("#tabelaQualidade thead tr"); if (thead) for (let i=0;i<thead.children.length;i++) thead.children[i].onclick = function(){ ordenarTabelaQualidade(i); }; for(let o of opsQ){const matricula=o.matricula||obterMatriculaPorNome(o.nome); const tr=tbody.insertRow(); const nomeCell=tr.insertCell(0); nomeCell.innerHTML=`<span class="nome-operador-clicavel">${o.nome}</span>`; nomeCell.querySelector('span').addEventListener('click',(e)=>{ e.stopPropagation(); toggleDetalhamentoOperadorQual(o.nome); }); tr.insertCell(1).textContent=matricula; tr.insertCell(2).textContent=o.totAtend||0; tr.insertCell(3).textContent=o.totRech60||0; tr.insertCell(4).textContent=o.totRech72||0; const cellR60 = tr.insertCell(5); cellR60.textContent=fmtDec(o.rech60Media)+'%'; cellR60.className=obterClasseRech60(o.rech60Media); const cellR72 = tr.insertCell(6); cellR72.textContent=fmtDec(o.rech72Media)+'%'; cellR72.className=obterClasseRech72(o.rech72Media); const cellTMO = tr.insertCell(7); cellTMO.textContent=Math.round(o.tmoMedia); cellTMO.className=obterClasseTMO(o.tmoMedia); const cellTransf = tr.insertCell(8); cellTransf.textContent=fmtDec(o.transferMedia||0)+'%'; cellTransf.className=obterClasseTransfer(o.transferMedia||0);}}
+function toggleDetalhamentoOperadorQual(nomeOperador){const tbody=document.querySelector("#tabelaQualidade tbody"); const existingDetail=tbody.querySelector(`tr.detalhe-linha[data-operador="${nomeOperador}"]`); if(existingDetail){existingDetail.remove(); return;} tbody.querySelectorAll("tr.detalhe-linha").forEach(d=>d.remove()); const seriesDiaria=dadosEvolucaoQual.get(nomeOperador); if(!seriesDiaria||seriesDiaria.length===0)return; const rowBase=Array.from(tbody.querySelectorAll("tr:not(.detalhe-linha)")).find(r=>r.cells[0].textContent.trim()===nomeOperador); if(!rowBase)return; const detailRow=document.createElement("tr"); detailRow.className="detalhe-linha"; detailRow.setAttribute("data-operador",nomeOperador); const detailCell=document.createElement("td"); detailCell.colSpan=9; let html='<table class="tabela-detalhamento"><thead><tr><th>Data</th><th>Semana</th><th>Total Atend</th><th>Rech 60</th><th>Rech 72h</th><th>Rech 60%</th><th>Rech 72h%</th><th>TMO (s)</th><th>Transferências %</th></tr></thead><tbody>'; seriesDiaria.sort((a,b)=>a.data.localeCompare(b.data)); for(let d of seriesDiaria){const dataFormatada=d.data.split("-").reverse().join("/"); const r60=d.rech60, r72=d.rech72, tmo=d.tmo, transfer=d.transfer||0; html+=`<tr><td>${dataFormatada}</td><td>${d.semana||'-'}</td><td>${d.atendidas||0}</td><td>${d.rech60Abs||0}</td><td>${d.rech72Abs||0}</td><td class="${obterClasseRech60(r60)}">${fmtDec(r60)}%</td><td class="${obterClasseRech72(r72)}">${fmtDec(r72)}%</td><td class="${obterClasseTMO(tmo)}">${Math.round(tmo)}</td><td class="${obterClasseTransfer(transfer)}">${fmtDec(transfer)}%</td></tr>`;} html+='</tbody></table>'; detailCell.innerHTML=html; detailRow.appendChild(detailCell); rowBase.after(detailRow);}
+function obterSeriesQualParaContagem(sel,coord,sup){let series=[]; if(sel==="TODOS")series=getSerieQualConsolidadaFiltrada(coord,sup); else series=dadosEvolucaoQual.get(sel)||[]; if(semanaFiltroSelecionada)series=filtrarSeriesPorSemana(series,semanaFiltroSelecionada); if(dataFiltroSelecionada)series=series.filter(p=>p.data===dataFiltroSelecionada); return series;}
+function getSerieQualConsolidadaFiltrada(coord,sup){const ops=dadosQualidadeGlobal.filter(o=>{if(!coord&&!sup)return true; const h=mapaHierarquia.get(normalizarNome(o.nome)); if(coord&&(!h||h.coordenador!==coord))return false; if(sup&&(!h||h.supervisor!==sup))return false; return true;}); const dias=new Map(); for(let o of ops){const s=dadosEvolucaoQual.get(o.nome); if(s)for(let p of s){if(!dias.has(p.data))dias.set(p.data,{r60:0,r72:0,tmo:0,c:0,atendidas:0,rech60Abs:0,rech72Abs:0,transfer:0,cTransfer:0,semana:p.semana}); const a=dias.get(p.data); a.r60+=p.rech60; a.r72+=p.rech72; a.tmo+=p.tmo; a.atendidas+=(p.atendidas||0); a.rech60Abs+=(p.rech60Abs||0); a.rech72Abs+=(p.rech72Abs||0); if(p.transfer!==undefined&&p.transfer!==null){a.transfer+=p.transfer; a.cTransfer++;} a.c++;}} return Array.from(dias.keys()).sort().map(d=>{const a=dias.get(d); return{data:d,rech60:a.r60/a.c,rech72:a.r72/a.c,tmo:a.tmo/a.c,atendidas:a.atendidas,rech60Abs:a.rech60Abs,rech72Abs:a.rech72Abs,transfer:a.cTransfer>0?a.transfer/a.cTransfer:0,semana:a.semana};});}
+function contarDiasNaoBatidosQual(series,tipo){let diasNaoBatidos=0; const totalDias=series.length; if(totalDias===0)return{dias:0,total:0}; for(let dia of series){if(tipo==='rech60'){if(dia.rech60>META_RECH60_VERDE)diasNaoBatidos++;} else if(tipo==='rech72'){if(dia.rech72>META_RECH72_VERDE)diasNaoBatidos++;} else if(tipo==='tmo'){if(dia.tmo>META_TMO_VERDE)diasNaoBatidos++;}} return{dias:diasNaoBatidos,total:totalDias};}
+function contarDiasNaoBatidos(series,tipo,metaLog,metaNR17,metaRech60,metaRech72,metaTMO){let diasNaoBatidos=0; const totalDias=series.length; if(totalDias===0)return{dias:0,total:0}; for(let dia of series){if(tipo==='logado'){const pct=metaLog>0?(dia.logado/metaLog)*100:0; if(pct<PERC_LOG_VERDE)diasNaoBatidos++;} else if(tipo==='nr17'){if(dia.nr17>LIM_NR17_VERDE)diasNaoBatidos++;}} return{dias:diasNaoBatidos,total:totalDias};}
+function obterSeriesParaContagem(sel,coord,sup){let series=[]; if(sel==="TODOS")series=getSerieProdConsolidadaFiltrada(coord,sup); else series=dadosEvolucaoProd.get(sel)||[]; if(semanaFiltroSelecionada)series=filtrarSeriesPorSemana(series,semanaFiltroSelecionada); if(dataFiltroSelecionada)series=series.filter(p=>p.data===dataFiltroSelecionada); return series;}
+function getSerieProdConsolidadaFiltrada(coord,sup){const ops=dadosOperadoresMedia.filter(o=>{if(!coord&&!sup)return true; const h=mapaHierarquia.get(normalizarNome(o.nome)); if(coord&&(!h||h.coordenador!==coord))return false; if(sup&&(!h||h.supervisor!==sup))return false; return true;}); const dias=new Map(); for(let o of ops){const s=dadosEvolucaoProd.get(o.nome); if(s)for(let p of s){if(!dias.has(p.data))dias.set(p.data,{log:0,nr:0,desc:0,lanche:0,part:0,c:0,semana:p.semana}); const a=dias.get(p.data); a.log+=p.logado; a.nr+=p.nr17; a.desc+=p.desc; a.lanche+=p.lanche; a.part+=p.part; a.c++;}} return Array.from(dias.keys()).sort().map(d=>{const a=dias.get(d); return{data:d,logado:a.log/a.c,nr17:a.nr/a.c,desc:a.desc/a.c,lanche:a.lanche/a.c,part:a.part/a.c,semana:a.semana};});}
+function filtrarSeriesPorSemana(series,semana){if(!semana)return series; return series.filter(p=>p.semana===semana);}
+function calcularMetricasSemana(series){if(!series||!series.length)return{logado:0,nr17:0,desc:0,lanche:0,part:0,prod:0}; const log=series.reduce((a,b)=>a+b.logado,0)/series.length; const nr=series.reduce((a,b)=>a+b.nr17,0)/series.length; const d=series.reduce((a,b)=>a+(b.desc||0),0)/series.length; const ln=series.reduce((a,b)=>a+(b.lanche||0),0)/series.length; const pt=series.reduce((a,b)=>a+(b.part||0),0)/series.length; return{logado:log,nr17:nr,desc:d,lanche:ln,part:pt,prod:log-nr};}
+function calcularMetricasQualSemana(series){if(!series||!series.length)return{rech60:0,rech72:0,tmo:0,transfer:0}; const r60=series.reduce((a,b)=>a+b.rech60,0)/series.length; const r72=series.reduce((a,b)=>a+b.rech72,0)/series.length; const tmo=series.reduce((a,b)=>a+b.tmo,0)/series.length; const transfer=series.reduce((a,b)=>a+(b.transfer||0),0)/series.length; return{rech60:r60,rech72:r72,tmo,transfer};}
+function atualizarEvolProd(){ const sel=document.getElementById("selecionarOperadorPrincipal").value,semanaSel=semanaFiltroSelecionada; let series; const coord=document.getElementById("filtroCoordenadorProdQual").value,sup=document.getElementById("filtroSupervisorProdQual").value; if(dataFiltroSelecionada){const dp=getDadosProdutoPorData(sel,dataFiltroSelecionada); if(!dp){limparGraficosProd();return;} series=[{data:dataFiltroSelecionada,logado:dp.logadoMedia,nr17:dp.nr17Media,semana:''}];}else{if(sel==="TODOS")series=getSerieProdConsolidadaFiltrada(coord,sup); else series=dadosEvolucaoProd.get(sel)||[];} if(!series.length)return; if(!dataFiltroSelecionada&&semanaSel){series=filtrarSeriesPorSemana(series,semanaSel);} let labels,dadosLogado,dadosNR17; if(!dataFiltroSelecionada&&!semanaSel){const agrupado=agruparSeriesPorSemana(series); labels=agrupado.map(s=>s.semana); dadosLogado=agrupado.map(s=>s.logado); dadosNR17=agrupado.map(s=>s.nr17);}else{labels=series.map(s=>{const p=s.data.split("-");return p[2]+"/"+p[1];}); dadosLogado=series.map(s=>s.logado); dadosNR17=series.map(s=>s.nr17);} const ps=obterPlanejadoReferenciaParaGrupo(sel); const coresLogado=dadosLogado.map(v=>{const pct=ps>0?(v/ps)*100:0; if(pct>=PERC_LOG_VERDE)return'#2ecc71'; if(pct>=PERC_LOG_AMARELO)return'#f1c40f'; return'#e74c3c';}); const coresNR17=dadosNR17.map(v=>{if(v<=LIM_NR17_VERDE)return'#2ecc71'; if(v<=LIM_NR17_VERM)return'#f1c40f'; return'#e74c3c';}); const legendaLogadoDiv=document.getElementById("legendaLogado"); if(!dataFiltroSelecionada&&!semanaSel&&labels.length>=2){const atual=dadosLogado[dadosLogado.length-1],anterior=dadosLogado[dadosLogado.length-2]; const dif=atual-anterior; let cls,msg; if(dif>0){cls="legenda-positiva";msg=`📈 Evoluiu +${fmtSeg(dif)} vs semana anterior`;}else if(dif<0){cls="legenda-negativa";msg=`📉 Involuiu: -${fmtSeg(Math.abs(dif))} vs semana anterior`;}else{cls="legenda-neutra";msg=`➡️ Estável vs semana anterior`;} legendaLogadoDiv.className=`legenda-evolucao ${cls}`; legendaLogadoDiv.textContent=msg; legendaLogadoDiv.style.display="block";}else if(!dataFiltroSelecionada&&semanaSel&&labels.length>0){legendaLogadoDiv.className="legenda-evolucao legenda-neutra"; legendaLogadoDiv.textContent=`📊 Dados da semana selecionada`; legendaLogadoDiv.style.display="block";}else{legendaLogadoDiv.style.display="none";} const legendaNR17Div=document.getElementById("legendaNR17"); if(!dataFiltroSelecionada&&!semanaSel&&labels.length>=2){const atual=dadosNR17[dadosNR17.length-1],anterior=dadosNR17[dadosNR17.length-2]; const dif=atual-anterior; let cls,msg; if(dif<0){cls="legenda-positiva";msg=`📉 Reduziu -${fmtSeg(Math.abs(dif))} vs semana anterior`;}else if(dif>0){cls="legenda-negativa";msg=`📈 Aumentou +${fmtSeg(dif)} vs semana anterior`;}else{cls="legenda-neutra";msg=`➡️ Estável vs semana anterior`;} legendaNR17Div.className=`legenda-evolucao ${cls}`; legendaNR17Div.textContent=msg; legendaNR17Div.style.display="block";}else if(!dataFiltroSelecionada&&semanaSel&&labels.length>0){legendaNR17Div.className="legenda-evolucao legenda-neutra"; legendaNR17Div.textContent=`📊 Dados da semana selecionada`; legendaNR17Div.style.display="block";}else{legendaNR17Div.style.display="none";} limparGraficosProd(); const ctx1=document.getElementById('graficoLogado').getContext('2d'); chartLogado=new Chart(ctx1,{type:'bar',data:{labels,datasets:[{label:'Tempo Logado',data:dadosLogado,backgroundColor:coresLogado}]},options:{responsive:true,plugins:{tooltip:{enabled:false},legend:{position:'bottom',labels:{font:{size:12}}}},scales:{y:{ticks:{callback:v=>fmtSeg(v)},title:{display:true,text:'Horas'}}}}}); const ctx2=document.getElementById('graficoNR17').getContext('2d'); chartNR17=new Chart(ctx2,{type:'bar',data:{labels,datasets:[{label:'Pausa NR17',data:dadosNR17,backgroundColor:coresNR17}]},options:{responsive:true,plugins:{tooltip:{enabled:false},legend:{position:'bottom',labels:{font:{size:12}}}},scales:{y:{ticks:{callback:v=>fmtSeg(v)},title:{display:true,text:'Horas'}}}}});}
+function agruparSeriesPorSemana(series){const mapa=new Map(); for(let p of series){const s=p.semana||'Outros'; if(!mapa.has(s))mapa.set(s,[]); mapa.get(s).push(p);} const resultado=[]; for(let[semana,pontos]of mapa){const logMedio=pontos.reduce((a,b)=>a+b.logado,0)/pontos.length; const nrMedio=pontos.reduce((a,b)=>a+b.nr17,0)/pontos.length; const descMedio=pontos.reduce((a,b)=>a+(b.desc||0),0)/pontos.length; const lancheMedio=pontos.reduce((a,b)=>a+(b.lanche||0),0)/pontos.length; const partMedio=pontos.reduce((a,b)=>a+(b.part||0),0)/pontos.length; resultado.push({semana,logado:logMedio,nr17:nrMedio,desc:descMedio,lanche:lancheMedio,part:partMedio,count:pontos.length});} resultado.sort((a,b)=>a.semana.localeCompare(b.semana)); return resultado;}
+function limparGraficosProd(){if(chartLogado){chartLogado.destroy();chartLogado=null;} if(chartNR17){chartNR17.destroy();chartNR17=null;}}
+function limparGraficosQual(){if(chartQualPercent){chartQualPercent.destroy();chartQualPercent=null;} if(chartQualTMO){chartQualTMO.destroy();chartQualTMO=null;}}
+function atualizarEvolQual(){ const sel=document.getElementById("selecionarOperadorPrincipal").value, semanaSel=semanaFiltroSelecionada; let series; const coord=document.getElementById("filtroCoordenadorProdQual").value, sup=document.getElementById("filtroSupervisorProdQual").value; if(dataFiltroSelecionada){const dq=getDadosQualidadePorData(sel,dataFiltroSelecionada); if(!dq){limparGraficosQual();return;} series=[{data:dataFiltroSelecionada,rech60:dq.rech60Media,rech72:dq.rech72Media,tmo:dq.tmoMedia,transfer:dq.transferMedia||0,semana:''}];} else{ if(sel==="TODOS")series=getSerieQualConsolidadaFiltrada(coord,sup); else series=dadosEvolucaoQual.get(sel)||[]; } if(!series.length)return; if(!dataFiltroSelecionada&&semanaSel) series=series.filter(p=>p.semana===semanaSel); let labels,rech60Data,rech72Data,tmoData,transferData; if(!dataFiltroSelecionada&&!semanaSel){ const agrupado=agruparSeriesQualPorSemana(series); labels=agrupado.map(s=>s.semana); rech60Data=agrupado.map(s=>s.rech60); rech72Data=agrupado.map(s=>s.rech72); tmoData=agrupado.map(s=>s.tmo); transferData=agrupado.map(s=>s.transfer);} else{ labels=series.map(s=>{const p=s.data.split("-");return p[2]+"/"+p[1];}); rech60Data=series.map(s=>s.rech60); rech72Data=series.map(s=>s.rech72); tmoData=series.map(s=>s.tmo); transferData=series.map(s=>s.transfer||0);} const legendaQualPercentDiv=document.getElementById("legendaQualPercent"); if(!dataFiltroSelecionada&&!semanaSel&&labels.length>=2){const atual60=rech60Data[rech60Data.length-1],anterior60=rech60Data[rech60Data.length-2]; const atual72=rech72Data[rech72Data.length-1],anterior72=rech72Data[rech72Data.length-2]; const dif60=atual60-anterior60; const dif72=atual72-anterior72; let cls="legenda-neutra"; let msg=""; if(dif60<0){cls="legenda-positiva"; msg+=`Rech 60: 📉 ${(dif60).toFixed(2)}%`;} else if(dif60>0){cls="legenda-negativa"; msg+=`Rech 60: 📈 +${dif60.toFixed(2)}%`;} else{msg+=`Rech 60: ➡️ 0%`;} msg+=" | "; if(dif72<0){msg+=`Rech 72: 📉 ${(dif72).toFixed(2)}%`;} else if(dif72>0){msg+=`Rech 72: 📈 +${dif72.toFixed(2)}%`;} else{msg+=`Rech 72: ➡️ 0%`;} legendaQualPercentDiv.className=`legenda-evolucao ${cls}`; legendaQualPercentDiv.textContent=msg; legendaQualPercentDiv.style.display="block";} else if(!dataFiltroSelecionada&&semanaSel&&labels.length>0){legendaQualPercentDiv.className="legenda-evolucao legenda-neutra"; legendaQualPercentDiv.textContent="📊 Dados da semana selecionada"; legendaQualPercentDiv.style.display="block";} else{legendaQualPercentDiv.style.display="none";} const legendaQualTMODiv=document.getElementById("legendaQualTMO"); if(!dataFiltroSelecionada&&!semanaSel&&labels.length>=2){const atual=tmoData[tmoData.length-1],anterior=tmoData[tmoData.length-2]; const dif=atual-anterior; let cls,msg; if(dif<0){cls="legenda-positiva"; msg=`📉 Reduziu ${(dif).toFixed(0)}s vs semana anterior`;} else if(dif>0){cls="legenda-negativa"; msg=`📈 Aumentou +${dif.toFixed(0)}s vs semana anterior`;} else{cls="legenda-neutra"; msg=`➡️ Estável vs semana anterior`;} legendaQualTMODiv.className=`legenda-evolucao ${cls}`; legendaQualTMODiv.textContent=msg; legendaQualTMODiv.style.display="block";} else if(!dataFiltroSelecionada&&semanaSel&&labels.length>0){legendaQualTMODiv.className="legenda-evolucao legenda-neutra"; legendaQualTMODiv.textContent="📊 Dados da semana selecionada"; legendaQualTMODiv.style.display="block";} else{legendaQualTMODiv.style.display="none";} limparGraficosQual(); const ctxP=document.getElementById('graficoQualidadePercent').getContext('2d'); const datasetsQual = [{ label: 'Rech 60%', data: rech60Data, backgroundColor: '#e74c3c', yAxisID: 'y', type: 'bar', order: 2 }, { label: 'Rech 72h%', data: rech72Data, backgroundColor: '#f39c12', yAxisID: 'y', type: 'bar', order: 2 }]; let temTransfer = transferData.some(v => v !== null && v !== undefined); if (temTransfer) { datasetsQual.push({ label: 'Transferência %', data: transferData, borderColor: '#8e44ad', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 4, pointBackgroundColor: '#8e44ad', borderDash: [5, 3], type: 'line', tension: 0.2, yAxisID: 'y1', order: 1 }); } chartQualPercent = new Chart(ctxP, { type: 'bar', data: { labels, datasets: datasetsQual }, options: { responsive: true, maintainAspectRatio: true, plugins: { tooltip: { enabled: false }, legend: { position: 'bottom', labels: { font: { size: 12 } } } }, scales: { y: { title: { display: true, text: '%' }, position: 'left' }, y1: { display: temTransfer, title: { display: true, text: 'Transferência %' }, position: 'right', grid: { drawOnChartArea: false } } } } }); const ctxT = document.getElementById('graficoQualidadeTMO').getContext('2d'); chartQualTMO = new Chart(ctxT, { type: 'bar', data: { labels, datasets: [{ label: 'TMO (s)', data: tmoData, backgroundColor: '#e67e22' }] }, options: { responsive: true, plugins: { tooltip: { enabled: false }, legend: { position: 'bottom', labels: { font: { size: 12 } } } }, scales: { y: { title: { display: true, text: 'Segundos' } } } } }); }
+function agruparSeriesQualPorSemana(series){const mapa=new Map(); for(let p of series){const s=p.semana||'Outros'; if(!mapa.has(s))mapa.set(s,[]); mapa.get(s).push(p);} const resultado=[]; for(let[semana,pontos]of mapa){const r60=pontos.reduce((a,b)=>a+b.rech60,0)/pontos.length; const r72=pontos.reduce((a,b)=>a+b.rech72,0)/pontos.length; const tmo=pontos.reduce((a,b)=>a+b.tmo,0)/pontos.length; const atendidas=pontos.reduce((a,b)=>a+(b.atendidas||0),0); const rech60Abs=pontos.reduce((a,b)=>a+(b.rech60Abs||0),0); const rech72Abs=pontos.reduce((a,b)=>a+(b.rech72Abs||0),0); const transfer=pontos.reduce((a,b)=>a+(b.transfer||0),0)/pontos.length; resultado.push({semana,rech60:r60,rech72:r72,tmo,atendidas,rech60Abs,rech72Abs,transfer,count:pontos.length});} resultado.sort((a,b)=>a.semana.localeCompare(b.semana)); return resultado;}
+
+// ==================== ORDENAÇÃO ====================
+function ordenarTabelaProdutividade(colIndex){const tbody=document.querySelector("#tabelaProdutividade tbody"); const rows=Array.from(tbody.querySelectorAll("tr:not(.detalhe-linha)")); if(ordenacaoProdColuna===colIndex){ordenacaoProdAsc=!ordenacaoProdAsc;}else{ordenacaoProdColuna=colIndex; ordenacaoProdAsc=true;} const getCellValue=(row,idx)=>{const cell=row.cells[idx]; const text=cell.textContent.trim(); if(idx===0)return text.toLowerCase(); if(text==='-'||text==='')return ordenacaoProdAsc?Infinity:-Infinity; const parts=text.split(':'); if(parts.length===3)return parseInt(parts[0])*3600+parseInt(parts[1])*60+parseInt(parts[2]); return parseFloat(text.replace(',','.'))||0;}; rows.sort((a,b)=>{const valA=getCellValue(a,colIndex),valB=getCellValue(b,colIndex); if(valA<valB)return ordenacaoProdAsc?-1:1; if(valA>valB)return ordenacaoProdAsc?1:-1; return 0;}); const detalhes=tbody.querySelectorAll("tr.detalhe-linha"); detalhes.forEach(d=>d.remove()); rows.forEach(row=>tbody.appendChild(row));}
+function ordenarTabelaQualidade(colIndex){const tbody=document.querySelector("#tabelaQualidade tbody"); const rows=Array.from(tbody.querySelectorAll("tr:not(.detalhe-linha)")); if(ordenacaoQualColuna===colIndex){ordenacaoQualAsc=!ordenacaoQualAsc;}else{ordenacaoQualColuna=colIndex; ordenacaoQualAsc=true;} const getCellValue=(row,idx)=>{const cell=row.cells[idx]; const text=cell.textContent.trim(); if(idx===0)return text.toLowerCase(); if(text==='-'||text==='')return ordenacaoQualAsc?Infinity:-Infinity; return parseFloat(text.replace(',','.').replace('%',''))||0;}; rows.sort((a,b)=>{const valA=getCellValue(a,colIndex),valB=getCellValue(b,colIndex); if(valA<valB)return ordenacaoQualAsc?-1:1; if(valA>valB)return ordenacaoQualAsc?1:-1; return 0;}); const detalhes=tbody.querySelectorAll("tr.detalhe-linha"); detalhes.forEach(d=>d.remove()); rows.forEach(row=>tbody.appendChild(row));}
+function ordenarTabelaTNPS(colIndex){const tbody=document.querySelector("#tabelaTNPS tbody"); const rows=Array.from(tbody.querySelectorAll("tr")); if(ordenacaoTNPSColuna===colIndex){ordenacaoTNPSAsc=!ordenacaoTNPSAsc;}else{ordenacaoTNPSColuna=colIndex; ordenacaoTNPSAsc=true;} const getCellValue=(row,idx)=>{const cell=row.cells[idx]; const text=cell.textContent.trim(); if(idx===0)return text.toLowerCase(); if(text==='-'||text==='')return ordenacaoTNPSAsc?Infinity:-Infinity; const num=parseFloat(text.replace(',','.').replace('%','')); return isNaN(num)?text.toLowerCase():num;}; rows.sort((a,b)=>{const valA=getCellValue(a,colIndex),valB=getCellValue(b,colIndex); if(typeof valA==='string'&&typeof valB==='string')return ordenacaoTNPSAsc?valA.localeCompare(valB):valB.localeCompare(valA); if(valA<valB)return ordenacaoTNPSAsc?-1:1; if(valA>valB)return ordenacaoTNPSAsc?1:-1; return 0;}); rows.forEach(row=>tbody.appendChild(row));}
+
+// ==================== UPLOADS E EXPORTAÇÃO ====================
+function configurarUploadCards(){
+    const g=document.getElementById("uploadGrid");
+    g.innerHTML="";
+    g.appendChild(criarCard("📅","Dados D0","Acompanhamento diário","uploadPlanilhaD0","btnCarregarD0","infoArquivoD0","badgeD0","Carregar"));
+    g.appendChild(criarCard("📥","HE Cadastrada","Horas extras","uploadPlanilhaHE","btnCarregarHE","infoArquivoHE","badgeHE","Carregar",true));
+    if(isAdm){
+        g.appendChild(criarCard("👤","HOMINUM","Cadastro de operadores","uploadPlanilhaHominum","btnCarregarHominum","infoArquivoHominum","badgeHominum","Carregar"));
+        g.appendChild(criarCard("📂","Dados Mensais","Produtividade e qualidade","uploadPlanilhaMensal","btnCarregarMensal","infoArquivoMensal","badgeMensal","Carregar"));
+        g.appendChild(criarCard("⭐","TNPS","Pesquisa de satisfação","uploadPlanilhaTNPS","btnCarregarTNPS","infoArquivoTNPS","badgeTNPS","Carregar"));
+        g.appendChild(criarCard("📈","Tx.Oferta TNPS","BASE_SPEECH","uploadPlanilhaOferta","btnCarregarOferta","infoArquivoOferta","badgeOferta","Carregar"));
+        const ec=document.createElement("div"); ec.className="upload-card";
+        ec.innerHTML=`<div class="upload-icon">💾</div><div class="upload-content"><div class="upload-title">Exportar JSON</div><div class="upload-subtitle">Compartilhar dados com supervisores</div><div class="upload-actions"><button class="btn-exportar" id="btnExportarJSON">📥 Exportar JSON</button></div></div>`;
+        g.appendChild(ec);
+    }
+    vincularEventos();
+    adicionarListenersSelecao();
+    document.getElementById("btnToggleUploads").onclick=function(){
+        const grid=document.getElementById("uploadGrid"),cardCarregar=document.getElementById("cardCarregarTodos");
+        uploadsVisiveis=!uploadsVisiveis;
+        if(uploadsVisiveis){grid.classList.remove("hidden"); if(cardCarregar)cardCarregar.style.display="block"; this.textContent="📂 Ocultar Uploads";}
+        else{grid.classList.add("hidden"); if(cardCarregar)cardCarregar.style.display="none"; this.textContent="📂 Mostrar Uploads";}
+    };
+}
+function criarCard(ico,tit,sub,inpId,btnId,infoId,badgeId,txt,mult=false){const c=document.createElement("div"); c.className="upload-card"; c.innerHTML=`<div class="upload-icon">${ico}</div><div class="upload-content"><div class="upload-title">${tit} <span class="badge" id="${badgeId}">Pendente</span></div><div class="upload-subtitle">${sub}</div><div class="upload-actions"><input type="file" id="${inpId}" accept=".xlsx,.xls,.csv,.json"${mult?' multiple':''} class="file-input-hidden"><button class="btn-upload" id="btnSelect_${inpId}" onclick="document.getElementById('${inpId}').click()">📂 Selecionar</button><button class="btn" id="${btnId}">${txt}</button><span class="file-status" id="${infoId}">Nenhum arquivo</span></div></div>`; return c;}
+function adicionarListenersSelecao(){const inputs=[{id:"uploadPlanilhaD0",badge:"badgeD0",info:"infoArquivoD0",btn:"btnSelect_uploadPlanilhaD0"},{id:"uploadPlanilhaHE",badge:"badgeHE",info:"infoArquivoHE",btn:"btnSelect_uploadPlanilhaHE"},{id:"uploadPlanilhaMensal",badge:"badgeMensal",info:"infoArquivoMensal",btn:"btnSelect_uploadPlanilhaMensal"},{id:"uploadPlanilhaHominum",badge:"badgeHominum",info:"infoArquivoHominum",btn:"btnSelect_uploadPlanilhaHominum"},{id:"uploadPlanilhaTNPS",badge:"badgeTNPS",info:"infoArquivoTNPS",btn:"btnSelect_uploadPlanilhaTNPS"},{id:"uploadPlanilhaOferta",badge:"badgeOferta",info:"infoArquivoOferta",btn:"btnSelect_uploadPlanilhaOferta"}]; inputs.forEach(inp=>{const fi=document.getElementById(inp.id),bd=document.getElementById(inp.badge),inf=document.getElementById(inp.info),bt=document.getElementById(inp.btn); if(!fi||!bd||!inf)return; fi.addEventListener("change",function(){if(this.files.length>0){const nomes=Array.from(this.files).map(f=>f.name).join(", "); bd.textContent="Selecionado"; bd.className="badge selecionado"; inf.textContent="📌 "+nomes; inf.className="file-status"; if(bt)bt.classList.add("selecionado");}else{bd.textContent="Pendente"; bd.className="badge"; inf.textContent="Nenhum arquivo"; inf.className="file-status"; if(bt)bt.classList.remove("selecionado");}});});}
+let ordenacaoD0Coluna = null, ordenacaoD0Asc = true;
+function ordenarTabelaD0(colIndex){
+    const tbody = document.querySelector("#tabelaD0 tbody");
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    if(ordenacaoD0Coluna === colIndex){
+        ordenacaoD0Asc = !ordenacaoD0Asc;
+    } else {
+        ordenacaoD0Coluna = colIndex;
+        ordenacaoD0Asc = true;
+    }
+    const getCellValue = (row, idx) => {
+        const cell = row.cells[idx];
+        if(!cell) return '';
+        const text = cell.textContent.trim();
+        if(idx === 0) return text.toLowerCase();
+        if(text === '-' || text === '') return ordenacaoD0Asc ? Infinity : -Infinity;
+        const parts = text.split(':');
+        if(parts.length === 3) return parseInt(parts[0])*3600 + parseInt(parts[1])*60 + parseInt(parts[2]);
+        const num = parseFloat(text.replace(',','.'));
+        if(!isNaN(num)) return num;
+        return text.toLowerCase();
+    };
+    rows.sort((a,b) => {
+        const valA = getCellValue(a, colIndex);
+        const valB = getCellValue(b, colIndex);
+        if(valA < valB) return ordenacaoD0Asc ? -1 : 1;
+        if(valA > valB) return ordenacaoD0Asc ? 1 : -1;
+        return 0;
+    });
+    rows.forEach(row => tbody.appendChild(row));
+}
+function vincularEventos(){const btnTodos=document.getElementById("btnCarregarTodos"); if(btnTodos)btnTodos.onclick=carregarTodos; const btnExportarJSON=document.getElementById("btnExportarJSON"); if(btnExportarJSON)btnExportarJSON.onclick=exportarJSON; document.getElementById("btnCarregarD0")?.addEventListener("click",()=>{const f=document.getElementById("uploadPlanilhaD0").files[0]; if(!f)return alert("Selecione D0"); mostrarLoader("Carregando D0..."); const r=new FileReader(); r.onload=e=>{try{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'}); if(processarPlanilhaD0(wb)){document.getElementById("dashboardContent").style.display="block"; atualizarFiltrosD0(); document.getElementById("infoArquivoD0").textContent="✅ "+f.name; document.getElementById("infoArquivoD0").className="file-status success"; document.getElementById("badgeD0").textContent="Carregado"; document.getElementById("badgeD0").className="badge loaded";}}catch(err){alert("Erro: "+err.message);}finally{esconderLoader();}}; r.readAsArrayBuffer(f);}); document.getElementById("btnCarregarMensal")?.addEventListener("click",()=>{const f=document.getElementById("uploadPlanilhaMensal").files[0]; if(!f)return alert("Selecione mensal"); mostrarLoader("Carregando mensal..."); const r=new FileReader(); r.onload=e=>{try{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'}); if(processarPlanilhaMensal(wb)){document.getElementById("dashboardContent").style.display="block"; const sel=document.getElementById("selecionarOperadorPrincipal"); sel.innerHTML='<option value="TODOS">Todos os operadores</option>'; dadosOperadoresMedia.forEach(o=>{let opt=document.createElement("option"); opt.value=o.nome; opt.textContent=o.nome; sel.appendChild(opt);}); if(mapaHierarquia.size)preencherFiltrosProdQual(); atualizarProd(); atualizarQual(); document.getElementById("infoArquivoMensal").textContent="✅ "+f.name; document.getElementById("infoArquivoMensal").className="file-status success"; document.getElementById("badgeMensal").textContent="Carregado"; document.getElementById("badgeMensal").className="badge loaded";}}catch(err){alert("Erro: "+err.message);}finally{esconderLoader();}}; r.readAsArrayBuffer(f);}); document.getElementById("btnCarregarHE")?.addEventListener("click",async()=>{const files=document.getElementById("uploadPlanilhaHE").files; if(!files.length)return alert("Selecione HE"); mostrarLoader("Carregando HE..."); try{await processarMultiplosHE(files); document.getElementById("infoArquivoHE").textContent=`✅ ${files.length} arquivo(s)`; document.getElementById("infoArquivoHE").className="file-status success"; document.getElementById("badgeHE").textContent="Carregado"; document.getElementById("badgeHE").className="badge loaded"; if(dadosD0.length)aplicarFiltrosD0();}catch(err){alert("Erro: "+err.message);}finally{esconderLoader();}}); document.getElementById("btnCarregarHominum")?.addEventListener("click",()=>{const f=document.getElementById("uploadPlanilhaHominum").files[0]; if(!f)return alert("Selecione HOMINUM"); mostrarLoader("Carregando HOMINUM..."); const r=new FileReader(); r.onload=e=>{try{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'}); if(processarPlanilhaHominum(wb)){document.getElementById("dashboardContent").style.display="block"; preencherFiltrosHominum(); aplicarFiltrosHominum(); document.getElementById("infoArquivoHominum").textContent="✅ "+f.name; document.getElementById("infoArquivoHominum").className="file-status success"; document.getElementById("badgeHominum").textContent="Carregado"; document.getElementById("badgeHominum").className="badge loaded";}}catch(err){alert("Erro: "+err.message);}finally{esconderLoader();}}; r.readAsArrayBuffer(f);}); document.getElementById("btnCarregarTNPS")?.addEventListener("click",()=>{const f=document.getElementById("uploadPlanilhaTNPS").files[0]; if(!f)return alert("Selecione TNPS"); mostrarLoader("Carregando TNPS..."); const r=new FileReader(); r.onload=e=>{try{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'}); if(processarPlanilhaTNPS(wb)){document.getElementById("dashboardContent").style.display="block"; preencherFiltrosTNPS(); aplicarFiltrosTNPS(); document.getElementById("infoArquivoTNPS").textContent="✅ "+f.name; document.getElementById("infoArquivoTNPS").className="file-status success"; document.getElementById("badgeTNPS").textContent="Carregado"; document.getElementById("badgeTNPS").className="badge loaded";}}catch(err){alert("Erro: "+err.message);}finally{esconderLoader();}}; r.readAsArrayBuffer(f);}); document.getElementById("btnCarregarOferta")?.addEventListener("click",()=>{const f=document.getElementById("uploadPlanilhaOferta").files[0]; if(!f)return alert("Selecione BASE_SPEECH"); mostrarLoader("Carregando BASE_SPEECH..."); const r=new FileReader(); r.onload=e=>{try{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'}); if(processarPlanilhaOferta(wb)){document.getElementById("infoArquivoOferta").textContent="✅ "+f.name; document.getElementById("infoArquivoOferta").className="file-status success"; document.getElementById("badgeOferta").textContent="Carregado"; document.getElementById("badgeOferta").className="badge loaded"; if(dadosTNPS.length)aplicarFiltrosTNPS();}}catch(err){alert("Erro: "+err.message);}finally{esconderLoader();}}; r.readAsArrayBuffer(f);}); document.getElementById("filtroCoordenadorProdQual")?.addEventListener("change",function(){atualizarCoordenadoresProdQual();}); document.getElementById("filtroSupervisorProdQual")?.addEventListener("change",aplicarFiltrosProdQual); document.getElementById("selecionarOperadorPrincipal")?.addEventListener("change",()=>{atualizarProd(); atualizarQual();}); document.getElementById("filtroSemana")?.addEventListener("change",function(){semanaFiltroSelecionada=this.value||null; dataFiltroSelecionada=null; document.getElementById("filtroDataSelect").value=""; atualizarProd(); atualizarQual();}); document.getElementById("filtroDataSelect")?.addEventListener("change",function(){dataFiltroSelecionada=this.value||null; semanaFiltroSelecionada=null; document.getElementById("filtroSemana").value=""; atualizarProd(); atualizarQual();}); document.getElementById("btnLimparData")?.addEventListener("click",()=>{document.getElementById("filtroCoordenadorProdQual").innerHTML='<option value="">Todos</option>'; document.getElementById("filtroSupervisorProdQual").innerHTML='<option value="">Todos</option>'; document.getElementById("selecionarOperadorPrincipal").value="TODOS"; document.getElementById("filtroDataSelect").value=""; document.getElementById("filtroSemana").value=""; dataFiltroSelecionada=null; semanaFiltroSelecionada=null; if(mapaHierarquia.size){const coords=new Set(); for(let[nome,h]of mapaHierarquia)if(h.coordenador)coords.add(h.coordenador); const sc=document.getElementById("filtroCoordenadorProdQual"); sc.innerHTML='<option value="">Todos</option>'; [...coords].sort().forEach(c=>{let o=document.createElement("option"); o.value=c; o.textContent=c; sc.appendChild(o);}); document.getElementById("filtroSupervisorProdQual").innerHTML='<option value="">Todos</option>';} aplicarFiltrosProdQual();}); document.getElementById("filtroGerenteD0")?.addEventListener("change",function(){const g=document.getElementById("filtroGerenteD0").value; const sc=document.getElementById("filtroCoordenadorD0"),sseg=document.getElementById("filtroSegmentoD0"),ss=document.getElementById("filtroSupervisorD0"); if(!g){sc.innerHTML='<option value="">Todos</option>'; sseg.innerHTML='<option value="">Todos</option>'; ss.innerHTML='<option value="">Todos</option>'; aplicarFiltrosD0(); return;} const baseGer=dadosD0.filter(d=>d.gerente===g); const coords=[...new Set(baseGer.map(d=>d.coordenador).filter(c=>c))].sort(); sc.innerHTML='<option value="">Todos</option>'+coords.map(c=>`<option value="${c}">${c}</option>`).join(''); const segmentosGer=[...new Set(baseGer.map(d=>d.segmento).filter(s=>s))].sort(); sseg.innerHTML='<option value="">Todos</option>'; segmentosGer.forEach(s=>{let o=document.createElement("option"); o.value=s; o.textContent=s; sseg.appendChild(o);}); ss.innerHTML='<option value="">Todos</option>'; aplicarFiltrosD0();}); document.getElementById("filtroCoordenadorD0")?.addEventListener("change",function(){const g=document.getElementById("filtroGerenteD0").value,c=document.getElementById("filtroCoordenadorD0").value,seg=document.getElementById("filtroSegmentoD0").value,ss=document.getElementById("filtroSupervisorD0"); let base=dadosD0.filter(d=>(!g||d.gerente===g)&&(!c||d.coordenador===c)&&(!seg||d.segmento===seg)); if(!g||!c){ss.innerHTML='<option value="">Todos</option>'; aplicarFiltrosD0(); return;} const sups=[...new Set(base.map(d=>d.supervisor).filter(s=>s))].sort(); ss.innerHTML='<option value="">Todos</option>'; sups.forEach(s=>{let o=document.createElement("option"); o.value=s; o.textContent=s; ss.appendChild(o);}); aplicarFiltrosD0();}); document.getElementById("filtroSegmentoD0")?.addEventListener("change",function(){const seg=document.getElementById("filtroSegmentoD0").value,ss=document.getElementById("filtroSupervisorD0"); let base=dadosD0.filter(d=>!seg||d.segmento===seg); const sups=[...new Set(base.map(d=>d.supervisor).filter(s=>s))].sort(); ss.innerHTML='<option value="">Todos</option>'; sups.forEach(s=>{let o=document.createElement("option"); o.value=s; o.textContent=s; ss.appendChild(o);}); aplicarFiltrosD0();}); document.getElementById("filtroSupervisorD0")?.addEventListener("change",aplicarFiltrosD0); document.getElementById("filtroGerenteHominum")?.addEventListener("change",function(){const g=document.getElementById("filtroGerenteHominum").value; const sc=document.getElementById("filtroCoordenadorHominum"),sseg=document.getElementById("filtroSegmentoHominum"),ss=document.getElementById("filtroSupervisorHominum"); if(!g){sc.innerHTML='<option value="">Todos</option>'; sseg.innerHTML='<option value="">Todos</option>'; ss.innerHTML='<option value="">Todos</option>'; aplicarFiltrosHominum(); return;} const baseGer=dadosHominum.filter(d=>d.gerente===g); const coords=[...new Set(baseGer.map(d=>d.coordenador).filter(c=>c))].sort(); sc.innerHTML='<option value="">Todos</option>'+coords.map(c=>`<option value="${c}">${c}</option>`).join(''); const segmentosGer=[...new Set(baseGer.map(d=>d.segmento).filter(s=>s))].sort(); sseg.innerHTML='<option value="">Todos</option>'; segmentosGer.forEach(s=>{let o=document.createElement("option"); o.value=s; o.textContent=s; sseg.appendChild(o);}); ss.innerHTML='<option value="">Todos</option>'; aplicarFiltrosHominum();}); document.getElementById("filtroCoordenadorHominum")?.addEventListener("change",function(){const g=document.getElementById("filtroGerenteHominum").value,c=document.getElementById("filtroCoordenadorHominum").value,seg=document.getElementById("filtroSegmentoHominum").value,ss=document.getElementById("filtroSupervisorHominum"); let base=dadosHominum.filter(d=>(!g||d.gerente===g)&&(!c||d.coordenador===c)&&(!seg||d.segmento===seg)); if(!g||!c){ss.innerHTML='<option value="">Todos</option>'; aplicarFiltrosHominum(); return;} const sups=[...new Set(base.map(d=>d.supervisor).filter(s=>s))].sort(); ss.innerHTML='<option value="">Todos</option>'; sups.forEach(s=>{let o=document.createElement("option"); o.value=s; o.textContent=s; ss.appendChild(o);}); aplicarFiltrosHominum();}); document.getElementById("filtroSegmentoHominum")?.addEventListener("change",function(){const seg=document.getElementById("filtroSegmentoHominum").value,ss=document.getElementById("filtroSupervisorHominum"); let base=dadosHominum.filter(d=>!seg||d.segmento===seg); const sups=[...new Set(base.map(d=>d.supervisor).filter(s=>s))].sort(); ss.innerHTML='<option value="">Todos</option>'; sups.forEach(s=>{let o=document.createElement("option"); o.value=s; o.textContent=s; ss.appendChild(o);}); aplicarFiltrosHominum();}); document.getElementById("filtroSupervisorHominum")?.addEventListener("change",aplicarFiltrosHominum); document.getElementById("btnLimparHominum")?.addEventListener("click",limparFiltrosHominum); const debounce = (fn, delay) => { let timer; return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), delay); }; }; aplicarFiltrosTNPSDebounced = debounce(aplicarFiltrosTNPS, 200);
+
+document.getElementById("filtroGerenteTNPS")?.addEventListener("change", function(){
+    const g = this.value;
+    const sc = document.getElementById("filtroCoordenadorTNPS"), ss = document.getElementById("filtroSupervisorTNPS"), so = document.getElementById("filtroOperadorTNPS");
+    if(!g){ sc.innerHTML='<option value="">Todos</option>'; ss.innerHTML='<option value="">Todos</option>'; so.innerHTML='<option value="">Todos</option>'; aplicarFiltrosTNPSDebounced(); return; }
+    const baseGer = dadosTNPS.filter(d=>d.gerente===g);
+    const coords = [...new Set(baseGer.map(d=>d.coordenador).filter(c=>c))].sort();
+    sc.innerHTML = '<option value="">Todos</option>'+coords.map(c=>`<option value="${c}">${c}</option>`).join('');
+    ss.innerHTML = '<option value="">Todos</option>';
+    so.innerHTML = '<option value="">Todos</option>';
+    aplicarFiltrosTNPSDebounced();
+});
+document.getElementById("filtroCoordenadorTNPS")?.addEventListener("change", function(){
+    const g = document.getElementById("filtroGerenteTNPS").value, c = this.value;
+    const ss = document.getElementById("filtroSupervisorTNPS"), so = document.getElementById("filtroOperadorTNPS");
+    if(!g||!c){ ss.innerHTML='<option value="">Todos</option>'; so.innerHTML='<option value="">Todos</option>'; aplicarFiltrosTNPSDebounced(); return; }
+    const sups = [...new Set(dadosTNPS.filter(d=>d.gerente===g&&d.coordenador===c).map(d=>d.supervisor).filter(s=>s))].sort();
+    ss.innerHTML = '<option value="">Todos</option>' + sups.map(s=>`<option value="${s}">${s}</option>`).join('');
+    so.innerHTML = '<option value="">Todos</option>';
+    aplicarFiltrosTNPSDebounced();
+});
+document.getElementById("filtroSupervisorTNPS")?.addEventListener("change", function(){
+    const g = document.getElementById("filtroGerenteTNPS").value, c = document.getElementById("filtroCoordenadorTNPS").value, s = this.value;
+    const so = document.getElementById("filtroOperadorTNPS");
+    if(!g||!c||!s){ so.innerHTML='<option value="">Todos</option>'; aplicarFiltrosTNPSDebounced(); return; }
+    const ops = [...new Set(dadosTNPS.filter(d=>d.gerente===g&&d.coordenador===c&&d.supervisor===s).map(d=>d.operador).filter(o=>o))].sort();
+    so.innerHTML = '<option value="">Todos</option>' + ops.map(o=>`<option value="${o}">${o}</option>`).join('');
+    aplicarFiltrosTNPSDebounced();
+});
+document.getElementById("filtroOperadorTNPS")?.addEventListener("change", aplicarFiltrosTNPSDebounced);
+document.getElementById("filtroDataTNPS")?.addEventListener("change", aplicarFiltrosTNPSDebounced);
+document.getElementById("filtroSemanaTNPS")?.addEventListener("change", aplicarFiltrosTNPSDebounced); document.querySelector("#tabelaD0 thead tr")?.addEventListener('click', function(e){
+    const col = Array.from(this.children).indexOf(e.target);
+    if(col < 0) return;
+    ordenarTabelaD0(col);});
+    document.getElementById("btnLimparFiltrosTNPS")?.addEventListener("click",limparFiltrosTNPS); document.querySelectorAll('.sidebar .tab-button').forEach(btn=>{btn.addEventListener('click',function(){document.querySelectorAll('.sidebar .tab-button').forEach(b=>b.classList.remove('active')); document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active')); this.classList.add('active'); const tab=this.dataset.tab; document.getElementById(tab).classList.add('active'); if(tab==="tab1"||tab==="tab2")document.getElementById("filtrosContainer").classList.remove("hidden"); else document.getElementById("filtrosContainer").classList.add("hidden"); switchTab(tab);});}); const theadTNPS=document.querySelector("#tabelaTNPS thead tr"); if(theadTNPS){for(let i=0;i<theadTNPS.children.length;i++) theadTNPS.children[i].onclick=function(){ordenarTabelaTNPS(i);};}}
+function limparFiltrosHominum(){document.getElementById("filtroGerenteHominum").value=""; document.getElementById("filtroCoordenadorHominum").innerHTML='<option value="">Todos</option>'; document.getElementById("filtroSegmentoHominum").innerHTML='<option value="">Todos</option>'; document.getElementById("filtroSupervisorHominum").innerHTML='<option value="">Todos</option>'; aplicarFiltrosHominum();}
+function limparFiltrosTNPS(){
+    document.getElementById("filtroGerenteTNPS").value="";
+    document.getElementById("filtroCoordenadorTNPS").innerHTML='<option value="">Todos</option>';
+    document.getElementById("filtroSupervisorTNPS").innerHTML='<option value="">Todos</option>';
+    document.getElementById("filtroOperadorTNPS").innerHTML='<option value="">Todos</option>';
+    document.getElementById("filtroDataTNPS").value="";
+    document.getElementById("filtroSemanaTNPS").value="";
+    aplicarFiltrosTNPSDebounced();
+}
+function atualizarCoordenadoresProdQual(){const coord=document.getElementById("filtroCoordenadorProdQual").value; const selSup=document.getElementById("filtroSupervisorProdQual"); if(!coord){selSup.innerHTML='<option value="">Todos</option>'; aplicarFiltrosProdQual(); return;} const supervs=new Set(); for(let[nome,h]of mapaHierarquia){if(h.coordenador===coord&&h.supervisor)supervs.add(h.supervisor);} selSup.innerHTML='<option value="">Todos</option>'; [...supervs].sort().forEach(s=>{let o=document.createElement("option"); o.value=s; o.textContent=s; selSup.appendChild(o);}); aplicarFiltrosProdQual();}
+function mostrarLoader(t="Carregando..."){const o=document.createElement('div'); o.className='loader-overlay'; o.id='loaderOverlay'; o.innerHTML=`<div class="loader-spinner"></div><div class="loader-text">${t}</div>`; document.body.appendChild(o);}
+function esconderLoader(){const o=document.getElementById('loaderOverlay'); if(o)o.remove();}
+function switchTab(tabId){mostrarLoader('Atualizando...'); setTimeout(()=>{try{if(tabId==="tab1"&&dadosOperadoresMedia.length)atualizarProd(); if(tabId==="tab2"&&dadosQualidadeGlobal.length)atualizarQual(); if(tabId==="tab3"&&dadosD0.length){aplicarFiltrosD0();atualizarInsightLogadosSemEscala();} if(tabId==="tab4"&&dadosHominum.length)aplicarFiltrosHominum(); if(tabId==="tab5"&&dadosTNPS.length)aplicarFiltrosTNPS();}finally{esconderLoader();}},10);}
+async function carregarTodos(){ const pendentes=[]; let totalSelecionados=0; for(let a of ARQUIVOS_PROCESSAR){const input=document.getElementById(a.inputId); if(!input)continue; if(input.files.length>0){totalSelecionados++; pendentes.push({...a,files:input.files});}} if(totalSelecionados===0){alert("⚠️ Nenhum arquivo foi selecionado!"); return;} document.getElementById("infoLote").textContent=`Processando ${totalSelecionados} arquivo(s)...`; mostrarLoader("Preparando..."); atualizarBarraProgresso(0); let processados=0; const erros=[]; let algumSucesso=false; for(let i=0;i<pendentes.length;i++){const p=pendentes[i]; const progresso=Math.round(((i+1)/pendentes.length)*100); atualizarBarraProgresso(progresso); document.querySelector(".loader-text").textContent=`Processando: ${p.nome}...`; try{if(p.isMultiplo){await processarMultiplosHE(p.files); document.getElementById(p.badge).textContent="Carregado"; document.getElementById(p.badge).className="badge loaded"; document.getElementById(p.info).textContent=`✅ ${p.files.length} arquivo(s)`; document.getElementById(p.info).className="file-status success"; algumSucesso=true;}else{const data=await p.files[0].arrayBuffer(); const wb=XLSX.read(new Uint8Array(data),{type:'array'}); const resultado=p.processar(wb); if(resultado||resultado===undefined){document.getElementById(p.badge).textContent="Carregado"; document.getElementById(p.badge).className="badge loaded"; document.getElementById(p.info).textContent="✅ "+p.files[0].name; document.getElementById(p.info).className="file-status success"; algumSucesso=true;}else throw new Error("Processamento retornou false");} processados++;}catch(err){document.getElementById(p.badge).textContent="Erro"; document.getElementById(p.badge).className="badge erro"; document.getElementById(p.info).textContent="❌ "+p.files[0].name; document.getElementById(p.info).className="file-status erro"; erros.push(p.nome);}} atualizarBarraProgresso(100); if(algumSucesso){document.getElementById("dashboardContent").style.display="block"; if(mapaHierarquia.size)aplicarHierarquia(); if(dadosOperadoresMedia.length){const sel=document.getElementById("selecionarOperadorPrincipal"); sel.innerHTML='<option value="TODOS">Todos os operadores</option>'; dadosOperadoresMedia.forEach(o=>{let opt=document.createElement("option"); opt.value=o.nome; opt.textContent=o.nome; sel.appendChild(opt);}); if(mapaHierarquia.size)preencherFiltrosProdQual(); atualizarProd();} if(dadosD0.length)atualizarFiltrosD0(); if(dadosTNPS.length){preencherFiltrosTNPS(); aplicarFiltrosTNPS();} if(dadosHominum.length){preencherFiltrosHominum(); aplicarFiltrosHominum();} if(dadosQualidadeGlobal.length)atualizarQual();} const msgFinal=`${processados} arquivo(s) processado(s) com sucesso${erros.length>0?`, ${erros.length} com erro`:''}`; document.getElementById("infoLote").textContent="✅ "+msgFinal; document.getElementById("infoLote").className="file-status success"; setTimeout(()=>{esconderLoader();},500);}
+const ARQUIVOS_PROCESSAR=[{nome:"D0",inputId:"uploadPlanilhaD0",processar:processarPlanilhaD0,badge:"badgeD0",info:"infoArquivoD0"},{nome:"HE",inputId:"uploadPlanilhaHE",processar:null,badge:"badgeHE",info:"infoArquivoHE",isMultiplo:true},{nome:"Mensal",inputId:"uploadPlanilhaMensal",processar:processarPlanilhaMensal,badge:"badgeMensal",info:"infoArquivoMensal"},{nome:"HOMINUM",inputId:"uploadPlanilhaHominum",processar:processarPlanilhaHominum,badge:"badgeHominum",info:"infoArquivoHominum"},{nome:"TNPS",inputId:"uploadPlanilhaTNPS",processar:processarPlanilhaTNPS,badge:"badgeTNPS",info:"infoArquivoTNPS"},{nome:"OfertaTNPS",inputId:"uploadPlanilhaOferta",processar:processarPlanilhaOferta,badge:"badgeOferta",info:"infoArquivoOferta"}];
+function atualizarBarraProgresso(pct){const barra=document.querySelector(".progress-bar"); if(barra)barra.style.width=pct+"%";}
+async function exportarJSON(){
+    if(!dadosD0.length && !dadosTNPS.length && !dadosOperadoresMedia.length && !dadosHominum.length && !mapaHECadastrada.size){
+        alert("⚠️ Nenhum dado carregado!");
+        return;
+    }
+    mostrarLoader("Gerando JSON...");
+    try {
+        const de = { 
+            dadosOperadoresMedia,
+            dadosQualidadeGlobal,
+            dadosQualidadeTotais,
+            dadosD0,
+            dadosHominum,
+            dadosTNPS,
+            dadosOferta: dadosOferta,
+            cacheOfertaAgregada: Array.from(cacheOfertaAgregada.entries()),
+            cacheOfertaPorData: Array.from(cacheOfertaPorData.entries()),
+            cacheOfertaPorSemana: Array.from(cacheOfertaPorSemana.entries()),
+            mapaHECadastrada: Array.from(mapaHECadastrada.entries()),
+            planejadoPorOperador: Array.from(planejadoPorOperador.entries()),
+            mapaHierarquia: Array.from(mapaHierarquia.entries()),
+            dadosEvolucaoProd: Array.from(dadosEvolucaoProd.entries()),
+            dadosEvolucaoQual: Array.from(dadosEvolucaoQual.entries()),
+            listaDatas,
+            listaSemanas
+        };
+
+        const js = JSON.stringify(de, null, 2);
+        const bl = new Blob([js], {type:'application/json'});
+        const ur = URL.createObjectURL(bl);
+        const a = document.createElement('a');
+        a.href = ur;
+        a.download = 'dados.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(ur);
+        alert("✅ Arquivo 'dados.json' exportado! Substitua no projeto e faça deploy.");
+    } catch(e) {
+        alert("Erro: "+e.message);
+    } finally {
+        esconderLoader();
+    }
+}
+// ==================== CARREGAMENTO AUTOMÁTICO DO JSON ====================
+async function carregarDadosIniciais() {
+    mostrarLoader('Carregando dados...');
+    try {
+        const resposta = await fetch('dados.json');
+        if (!resposta.ok) { throw new Error('Arquivo dados.json não encontrado.'); }
+        const data = await resposta.json();
+        dadosOperadoresMedia = data.dadosOperadoresMedia || [];
+        dadosQualidadeGlobal = data.dadosQualidadeGlobal || [];
+        dadosQualidadeTotais = data.dadosQualidadeTotais || [];
+        dadosD0 = data.dadosD0 || [];
+        dadosHominum = data.dadosHominum || [];
+        dadosTNPS = data.dadosTNPS || [];
+        dadosOferta = data.dadosOferta || [];
+        listaDatas = data.listaDatas || [];
+        listaSemanas = data.listaSemanas || [];
+
+        // Restaurar caches de oferta a partir do JSON
+        if (data.cacheOfertaAgregada) {
+            cacheOfertaAgregada = new Map(data.cacheOfertaAgregada);
+
+            cacheOfertaPorData = new Map();
+            for (let [dataKey, entries] of data.cacheOfertaPorData) {
+                cacheOfertaPorData.set(dataKey, new Map(entries));
+            }
+
+            cacheOfertaPorSemana = new Map();
+            for (let [semKey, entries] of data.cacheOfertaPorSemana) {
+                cacheOfertaPorSemana.set(semKey, new Map(entries));
+            }
+        } else if (dadosOferta.length > 0) {
+            // Fallback para JSON antigo sem caches: reconstruir caches do zero
+            cacheOfertaAgregada.clear();
+            cacheOfertaPorData.clear();
+            cacheOfertaPorSemana.clear();
+            for (let d of dadosOferta) {
+                const chave = `${d.operador}|${d.data}|${d.semana}`;
+                const existente = cacheOfertaAgregada.get(chave);
+                if (existente) {
+                    existente.chamadas += d.chamadas;
+                    existente.scriptTnps += d.scriptTnps;
+                    existente.outage += d.outage;
+                    existente.vtaReset += d.vtaReset;
+                } else {
+                    cacheOfertaAgregada.set(chave, {
+                        chamadas: d.chamadas,
+                        scriptTnps: d.scriptTnps,
+                        outage: d.outage,
+                        vtaReset: d.vtaReset
+                    });
+                }
+                // cache por data
+                let dataMap = cacheOfertaPorData.get(d.data);
+                if (!dataMap) { dataMap = new Map(); cacheOfertaPorData.set(d.data, dataMap); }
+                const dataVal = dataMap.get(d.operador);
+                if (dataVal) {
+                    dataVal.chamadas += d.chamadas;
+                    dataVal.scriptTnps += d.scriptTnps;
+                    dataVal.outage += d.outage;
+                    dataVal.vtaReset += d.vtaReset;
+                } else {
+                    dataMap.set(d.operador, { chamadas: d.chamadas, scriptTnps: d.scriptTnps, outage: d.outage, vtaReset: d.vtaReset });
+                }
+                // cache por semana
+                let semMap = cacheOfertaPorSemana.get(d.semana);
+                if (!semMap) { semMap = new Map(); cacheOfertaPorSemana.set(d.semana, semMap); }
+                const semVal = semMap.get(d.operador);
+                if (semVal) {
+                    semVal.chamadas += d.chamadas;
+                    semVal.scriptTnps += d.scriptTnps;
+                    semVal.outage += d.outage;
+                    semVal.vtaReset += d.vtaReset;
+                } else {
+                    semMap.set(d.operador, { chamadas: d.chamadas, scriptTnps: d.scriptTnps, outage: d.outage, vtaReset: d.vtaReset });
+                }
+            }
+        }
+
+        mapaHECadastrada = new Map(data.mapaHECadastrada || []);
+        planejadoPorOperador = new Map(data.planejadoPorOperador || []);
+        mapaHierarquia = new Map(data.mapaHierarquia || []);
+        dadosEvolucaoProd = new Map(data.dadosEvolucaoProd || []);
+        dadosEvolucaoQual = new Map(data.dadosEvolucaoQual || []);
+
+        // Reconstruir caches de hierarquia (necessário para filtros e metas)
+        cacheGerenteOps.clear();
+        cacheCoordOps.clear();
+        cacheSupOps.clear();
+        for (const [opNome, h] of mapaHierarquia.entries()) {
+            if (h.gerente) {
+                const gChave = normalizarNome(h.gerente);
+                if (!cacheGerenteOps.has(gChave)) cacheGerenteOps.set(gChave, []);
+                cacheGerenteOps.get(gChave).push(opNome);
+            }
+            if (h.coordenador) {
+                const cChave = normalizarNome(h.coordenador);
+                if (!cacheCoordOps.has(cChave)) cacheCoordOps.set(cChave, []);
+                cacheCoordOps.get(cChave).push(opNome);
+            }
+            if (h.supervisor) {
+                const sChave = normalizarNome(h.supervisor);
+                if (!cacheSupOps.has(sChave)) cacheSupOps.set(sChave, []);
+                cacheSupOps.get(sChave).push(opNome);
+            }
+        }
+
+        const ds = document.getElementById("filtroDataSelect");
+        if(ds && listaDatas.length>0){
+            ds.innerHTML = '<option value="">Todas as datas</option>';
+            listaDatas.forEach(d=>{ const p=d.split("-"); const o=document.createElement("option"); o.value=d; o.textContent=`${p[2]}/${p[1]}/${p[0]}`; ds.appendChild(o); });
+        }
+        const ss = document.getElementById("filtroSemana");
+        if(ss && listaSemanas.length>0){
+            ss.innerHTML = '<option value="">Todas</option>';
+            listaSemanas.forEach(s=>{ const o=document.createElement("option"); o.value=s; o.textContent=s; ss.appendChild(o); });
+        }
+
+        if(mapaHierarquia.size) aplicarHierarquia();
+        if(dadosOperadoresMedia.length){
+            const sel = document.getElementById("selecionarOperadorPrincipal");
+            sel.innerHTML = '<option value="TODOS">Todos os operadores</option>';
+            dadosOperadoresMedia.forEach(o=>{ let opt=document.createElement("option"); opt.value=o.nome; opt.textContent=o.nome; sel.appendChild(opt); });
+            preencherFiltrosProdQual();
+            atualizarProd();
+        }
+        if(dadosD0.length) atualizarFiltrosD0();
+        if(dadosTNPS.length){ preencherFiltrosTNPS(); aplicarFiltrosTNPS(); }
+        if(dadosHominum.length){ preencherFiltrosHominum(); aplicarFiltrosHominum(); }
+        if(dadosQualidadeGlobal.length) atualizarQual();
+        document.getElementById("dashboardContent").style.display = "block";
+        return true;
+    } catch (e) {
+        console.error('Erro ao carregar dados.json:', e.message);
+        return false;
+    } finally {
+        esconderLoader();
+    }
+}
+
+// ==================== SIDEBAR TOGGLE ====================
+let sidebarExpandida = false;
+document.getElementById('toggleSidebar').addEventListener('click', () => {
+    sidebarExpandida = !sidebarExpandida;
+    const sidebar = document.getElementById('sidebar');
+    const main = document.getElementById('mainContent');
+    if (sidebarExpandida) {
+        sidebar.classList.remove('colapsada');
+        main.classList.remove('shifted-colapsada');
+        main.classList.add('shifted');
+    } else {
+        sidebar.classList.add('colapsada');
+        main.classList.remove('shifted');
+        main.classList.add('shifted-colapsada');
+    }
+});
+function ajustarSidebarInicial() {
+    const sidebar = document.getElementById('sidebar');
+    const main = document.getElementById('mainContent');
+    if (!sidebarExpandida) { main.classList.add('shifted-colapsada'); }
+    else { main.classList.add('shifted'); }
+}
+
+// ==================== LOGIN E INICIALIZAÇÃO ====================
+function realizarLogin(){
+    const m = document.getElementById("inputMatricula").value.trim();
+    if(SUPERVISORES[m]){
+        supervisorLogado = {matricula:m, nome:SUPERVISORES[m]};
+        isAdm = MATRICULAS_ADM.includes(m);
+        document.getElementById("loginOverlay").style.display = "none";
+        document.getElementById("appContainer").style.display = "block";
+        document.getElementById("sidebar").classList.add("visivel");
+        ajustarSidebarInicial();
+        document.getElementById("nomeSupervisor").textContent = supervisorLogado.nome;
+        document.getElementById("tipoAcesso").textContent = isAdm?"Administrador":"Supervisor";
+        if(isAdm) document.getElementById("cardCarregarTodos").style.display = "block";
+        configurarUploadCards();
+        carregarDadosIniciais().then(sucesso => {
+            if(sucesso) console.log("Dados carregados automaticamente.");
+            else console.log("Nenhum dado automático.");
+        });
+        window.addEventListener('scroll',function(){
+            const btn = document.getElementById('btnTopoFlutuante');
+            const tabAtiva = document.querySelector('.tab-pane.active');
+            if(tabAtiva && tabAtiva.id==='tab4' && window.scrollY>300){ btn.classList.add('visivel'); }
+            else{ btn.classList.remove('visivel'); }
+        });
+        document.getElementById('btnTopoFlutuante').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+    } else {
+        document.getElementById("loginErro").style.display = "block";
+    }
+}
+function sair(){supervisorLogado=null; isAdm=false; document.getElementById("loginOverlay").style.display="flex"; document.getElementById("appContainer").style.display="none"; document.getElementById("sidebar").classList.remove("visivel"); document.getElementById("mainContent").classList.remove("shifted","shifted-colapsada"); document.getElementById("dashboardContent").style.display="none"; document.getElementById("cardCarregarTodos").style.display="none"; document.getElementById("inputMatricula").value=""; document.getElementById("loginErro").style.display="none";}
+document.getElementById("btnEntrar").addEventListener("click",realizarLogin);
+document.getElementById("inputMatricula").addEventListener("keypress",function(e){if(e.key==="Enter")realizarLogin();});
+document.getElementById("btnSair").addEventListener("click",sair);
+</script>
+</body>
+</html>
